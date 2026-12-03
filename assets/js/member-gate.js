@@ -94,7 +94,6 @@ function ttfIsAdhesionMember(email) {
 
   return _mgAssoMembers.some(m => {
     if (_mgNorm(m.email) !== norm) return false;
-    if (m.memberType === 'honneur' && m.helloassoRef) return true; // Membre d'honneur — no yearly renewal
     if (!m.joinedAt) return true; // no date on record — don't lock them out
     const ageDays = (Date.now() - new Date(m.joinedAt).getTime()) / 86400000;
     return ageDays >= 0 && ageDays <= MEMBER_GATE_VALID_DAYS;

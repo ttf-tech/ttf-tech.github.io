@@ -58,15 +58,14 @@ function hashEmail(email) {
 }
 
 // Membre d'honneur: a HelloAsso member promoted by the Bureau (memberType
-// 'honneur', set in admin.html). Exempt from the yearly fee, so the 365-day
-// rule never lapses them, and the merge below keeps memberType/honorSince
-// because HelloAsso orders never carry those fields.
+// 'honneur', set in admin.html). A distinction only — they renew through
+// HelloAsso and lapse on the same 365-day rule. The merge below keeps
+// memberType/honorSince because HelloAsso orders never carry those fields.
 function isHonoraryMember(member) {
   return !!member && member.memberType === 'honneur' && !!String(member.helloassoRef || '').trim();
 }
 
-function isActiveMembership(joinedAt, member) {
-  if (isHonoraryMember(member)) return true;
+function isActiveMembership(joinedAt) {
   if (!joinedAt) return true;
   const joinedTime = new Date(joinedAt).getTime();
   if (!Number.isFinite(joinedTime)) return false;
@@ -309,7 +308,7 @@ async function syncToFirebase(helloAssoMembers) {
       linkedin: incoming.linkedin || existing?.linkedin || '',
       expertise: incoming.expertise || existing?.expertise || '',
       motivation: incoming.motivation || existing?.motivation || '',
-      status: isActiveMembership(incoming.joinedAt, existing) ? 'active' : 'inactive',
+      status: isActiveMembership(incoming.joinedAt) ? 'active' : 'inactive',
       syncedAt
     };
     const audit = fieldAudit[id] || {};
@@ -321,13 +320,12 @@ async function syncToFirebase(helloAssoMembers) {
     else added++;
   }
 
-  // Preserve admin-created members not returned by HelloAsso. Honorary
-  // members are never deactivated here (see isHonoraryMember).
+  // Preserve admin-created members not returned by HelloAsso.
   const finalMembers = [...membersById.values()].map(member => ({
     ...member,
     id: member.id,
     email: normalizeEmail(member.email),
-    status: isActiveMembership(member.joinedAt, member) ? 'active' : 'inactive'
+    status: isActiveMembership(member.joinedAt) ? 'active' : 'inactive'
   }));
   const honorary = finalMembers.filter(isHonoraryMember).length;
   // Runs before memberMap is built so a successful send's welcomeEmailSentAt

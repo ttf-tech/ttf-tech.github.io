@@ -1189,11 +1189,11 @@ function _refreshMemberTypeUI() {
     hint.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Référence HelloAsso requise : le membre doit d\'abord s\'inscrire via HelloAsso (consentement RGPD). · 須先透過 HelloAsso 入會並同意 GDPR（請填寫 HelloAsso 參考編號）。';
   } else if (isHonor) {
     hint.classList.add('is-honor');
-    hint.innerHTML = '<i class="fas fa-star"></i> Dispensé de cotisation · accès prioritaire aux événements · voix consultative en AG. Reste actif sans renouvellement annuel. · 免年費、活動優先、會員大會諮詢投票權，無需每年續約。';
+    hint.innerHTML = '<i class="fas fa-star"></i> Accès prioritaire aux événements · voix consultative en AG. · 活動優先、會員大會諮詢投票權。';
   } else if (!hasRef) {
     hint.innerHTML = '<i class="fas fa-lock"></i> Membre d\'honneur disponible après l\'inscription HelloAsso + consentement RGPD (référence requise). · 完成 HelloAsso 入會並同意 GDPR 後才可設為榮譽會員。';
   } else {
-    hint.innerHTML = '<i class="fas fa-circle-info"></i> Cotisation annuelle via HelloAsso (10€/an). · 透過 HelloAsso 繳交年費。';
+    hint.innerHTML = '<i class="fas fa-circle-info"></i> Adhésion via HelloAsso. · 透過 HelloAsso 入會。';
   }
 }
 
@@ -1231,8 +1231,7 @@ function applySurveyV4State() {
   }));
 }
 
-function _isAssoMembershipActive(joinedAt, member) {
-  if (_isHonoraryMember(member)) return true; // no yearly renewal
+function _isAssoMembershipActive(joinedAt) {
   if (!joinedAt) return true;
   const joinedTime = new Date(joinedAt).getTime();
   if (!Number.isFinite(joinedTime)) return false;
@@ -1297,7 +1296,7 @@ async function _writeAssoMemberV2(member, previousEmail, previousMember) {
   if (!_assoV2Ready || !member?.id || typeof ttfHashAssoEmail !== 'function') return;
   const email = (member.email || '').trim().toLowerCase();
   const previous = (previousEmail || '').trim().toLowerCase();
-  const active = _isAssoMembershipActive(member.joinedAt, member);
+  const active = _isAssoMembershipActive(member.joinedAt);
   const { official, profile } = splitAssoMemberRecord({ ...member, email });
   official.email = email;
   official.status = active ? 'active' : 'inactive';

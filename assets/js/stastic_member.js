@@ -1186,12 +1186,12 @@ function _refreshMemberTypeUI() {
   hint.classList.remove('is-honor', 'is-warning');
   if (isHonor && !hasRef) {
     hint.classList.add('is-warning');
-    hint.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Référence HelloAsso requise : le membre doit d\'abord adhérer via HelloAsso. · 須先完成 HelloAsso 入會（請填寫 HelloAsso 參考編號）。';
+    hint.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Référence HelloAsso requise : le membre doit d\'abord s\'inscrire via HelloAsso (consentement RGPD). · 須先透過 HelloAsso 入會並同意 GDPR（請填寫 HelloAsso 參考編號）。';
   } else if (isHonor) {
     hint.classList.add('is-honor');
     hint.innerHTML = '<i class="fas fa-star"></i> Dispensé de cotisation · accès prioritaire aux événements · voix consultative en AG. Reste actif sans renouvellement annuel. · 免年費、活動優先、會員大會諮詢投票權，無需每年續約。';
   } else if (!hasRef) {
-    hint.innerHTML = '<i class="fas fa-lock"></i> Membre d\'honneur disponible après l\'adhésion HelloAsso (référence requise). · 完成 HelloAsso 入會後才可設為榮譽會員。';
+    hint.innerHTML = '<i class="fas fa-lock"></i> Membre d\'honneur disponible après l\'inscription HelloAsso + consentement RGPD (référence requise). · 完成 HelloAsso 入會並同意 GDPR 後才可設為榮譽會員。';
   } else {
     hint.innerHTML = '<i class="fas fa-circle-info"></i> Cotisation annuelle via HelloAsso (10€/an). · 透過 HelloAsso 繳交年費。';
   }

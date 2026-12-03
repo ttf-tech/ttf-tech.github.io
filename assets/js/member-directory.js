@@ -12,11 +12,10 @@
  *
  * A member hides themself with memberProfiles/{id}/directoryVisible = false.
  *
- * Membre d'honneur (榮譽會員): an existing HelloAsso member promoted by the
- * Bureau — assoMembers/{id}.memberType === 'honneur' (absent = 'officiel').
- * It is a distinction only: honorary members renew through HelloAsso like
- * everyone else and lapse on the same 365-day joinedAt rule. Rules only accept
- * 'honneur' on a record that carries a helloassoRef ("HelloAsso first").
+ * Membre d'honneur (榮譽會員): named by the Bureau, with or without a
+ * HelloAsso payment — assoMembers/{id}.memberType === 'honneur' (absent =
+ * 'officiel'). A distinction only: membership still lapses on the same
+ * 365-day joinedAt rule (admins update joinedAt to renew a non-HelloAsso one).
  */
 (function (root, factory) {
   const api = factory();
@@ -33,7 +32,7 @@
   const text = (value, max) => String(value || '').trim().slice(0, max);
 
   function isHonorary(official) {
-    return !!official && official.memberType === 'honneur' && !!String(official.helloassoRef || '').trim();
+    return !!official && official.memberType === 'honneur';
   }
 
   function isActive(official) {

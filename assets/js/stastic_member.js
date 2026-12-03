@@ -291,7 +291,7 @@ const ASSO_ADMIN_AUDIT_FIELDS = [
 // Bureau. Stored as assoMembers/{id}.memberType = 'honneur' (absent means
 // 'officiel'); Rules reject 'honneur' without a helloassoRef.
 function _isHonoraryMember(m) {
-  return !!m && m.memberType === 'honneur' && !!String(m.helloassoRef || '').trim();
+  return !!m && m.memberType === 'honneur';
 }
 
 function _honorYear(m) {
@@ -1183,8 +1183,6 @@ function _refreshMemberTypeUI() {
   const hint = document.getElementById('am-member-type-hint');
   const honorFields = document.getElementById('am-honor-fields');
   const hasRef = !!(document.getElementById('am-helloasso')?.value || '').trim();
-  const honorOption = select.querySelector('option[value="honneur"]');
-  if (honorOption) honorOption.disabled = !hasRef && select.value !== 'honneur';
   const isHonor = select.value === 'honneur';
   if (honorFields) honorFields.style.display = isHonor ? '' : 'none';
   if (isHonor && !document.getElementById('am-honor-since')?.value) {
@@ -1193,13 +1191,11 @@ function _refreshMemberTypeUI() {
   if (!hint) return;
   hint.classList.remove('is-honor', 'is-warning');
   if (isHonor && !hasRef) {
-    hint.classList.add('is-warning');
-    hint.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Référence HelloAsso requise : le membre doit d\'abord s\'inscrire via HelloAsso (consentement RGPD). · 須先透過 HelloAsso 入會並同意 GDPR（請填寫 HelloAsso 參考編號）。';
+    hint.classList.add('is-honor');
+    hint.innerHTML = '<i class="fas fa-star"></i> Nommé directement par le Bureau, sans HelloAsso : recueillez son accord RGPD (cochez « Accepte les statuts »). Accès valable 1 an à partir de la date d\'adhésion — mettez-la à jour pour renouveler. · 由執委會直接任命，免 HelloAsso：請取得其個資同意；會籍自加入日期起一年有效，續約請更新日期。';
   } else if (isHonor) {
     hint.classList.add('is-honor');
     hint.innerHTML = '<i class="fas fa-star"></i> Accès prioritaire aux événements · voix consultative en AG. · 活動優先、會員大會諮詢投票權。';
-  } else if (!hasRef) {
-    hint.innerHTML = '<i class="fas fa-lock"></i> Membre d\'honneur disponible après l\'inscription HelloAsso + consentement RGPD (référence requise). · 完成 HelloAsso 入會並同意 GDPR 後才可設為榮譽會員。';
   } else {
     hint.innerHTML = '<i class="fas fa-circle-info"></i> Adhésion via HelloAsso. · 透過 HelloAsso 入會。';
   }
@@ -1384,12 +1380,6 @@ async function saveAssoMember() {
     ? { ...existingOfficial, ...(existingProfile || {}), id: existingOfficial.id, email: existingOfficial.email, name: existingOfficial.name }
     : null;
   const memberType = document.getElementById('am-member-type')?.value === 'honneur' ? 'honneur' : 'officiel';
-  const helloassoRefInput = document.getElementById('am-helloasso')?.value.trim() || '';
-  if (memberType === 'honneur' && !helloassoRefInput) {
-    showToast("Membre d'honneur : adhésion HelloAsso requise d'abord · 榮譽會員須先完成 HelloAsso 入會", 4500);
-    document.getElementById('am-helloasso')?.focus();
-    return;
-  }
   const acceptsRules = !!document.getElementById('am-accepts-rules')?.checked;
   const notificationConsent = !!document.getElementById('am-notification-consent')?.checked;
   const member = {

@@ -122,7 +122,7 @@
         "status": { ".validate": "newData.val() == 'active' || newData.val() == 'inactive'" },
         "syncedAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "createdAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
-        "memberType": { ".validate": "newData.val() == 'officiel' || (newData.val() == 'honneur' && newData.parent().child('helloassoRef').isString() && newData.parent().child('helloassoRef').val().length > 0)" },
+        "memberType": { ".validate": "newData.val() == 'officiel' || newData.val() == 'honneur'" },
         "honorSince": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "welcomeEmailSentAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "$other": { ".validate": false }

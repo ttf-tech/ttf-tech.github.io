@@ -57,12 +57,12 @@ function hashEmail(email) {
   return createHash('sha256').update(normalizeEmail(email)).digest('hex');
 }
 
-// Membre d'honneur: a HelloAsso member promoted by the Bureau (memberType
-// 'honneur', set in admin.html). A distinction only — they renew through
-// HelloAsso and lapse on the same 365-day rule. The merge below keeps
+// Membre d'honneur: named by the Bureau in admin.html (memberType 'honneur'),
+// with or without a HelloAsso payment. A distinction only — same 365-day rule.
+// Admin-created records are preserved below, and the merge keeps
 // memberType/honorSince because HelloAsso orders never carry those fields.
 function isHonoraryMember(member) {
-  return !!member && member.memberType === 'honneur' && !!String(member.helloassoRef || '').trim();
+  return !!member && member.memberType === 'honneur';
 }
 
 function isActiveMembership(joinedAt) {

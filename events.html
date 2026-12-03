@@ -497,7 +497,7 @@
     if (!hasAccess || !user || typeof ttfResolveAssoMembership !== 'function') { banner.hidden = true; return; }
     const membership = await ttfResolveAssoMembership(user);
     const m = membership && membership.member;
-    banner.hidden = !(membership && membership.active && m && m.memberType === 'honneur' && m.helloassoRef);
+    banner.hidden = !(membership && membership.active && m && m.memberType === 'honneur');
   });
   </script>
   <div id="site-footer"></div>

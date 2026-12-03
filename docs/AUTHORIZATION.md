@@ -29,8 +29,8 @@ Google Sign-In identifies a user. It does not by itself grant administrator or A
 ### Membre d'honneur (榮譽會員)
 
 - An existing Asso member promoted by Bureau decision: `assoMembers/{memberId}.memberType = "honneur"` plus `honorSince` (date of the decision). Absent `memberType` means `officiel`.
-- "HelloAsso first": Rules accept `memberType: "honneur"` only when the same record has a non-empty `helloassoRef`. Admin UI locks the option until a reference is present.
-- A distinction only, not a fee exemption: honorary members renew through HelloAsso and become `inactive` on the same 365-day `joinedAt` rule as everyone else. The `memberType` flag is kept, so the badge returns once they renew.
+- Named by the Bureau, with or without a HelloAsso payment: admins can create an honorary member directly in Admin → Asso Membres (`helloassoRef` optional). Admins should record the member's GDPR consent (`acceptsRules`) since HelloAsso did not collect it.
+- A distinction only, not a fee exemption: honorary members become `inactive` on the same 365-day `joinedAt` rule as everyone else (a non-HelloAsso one is renewed by an admin updating `joinedAt`). The `memberType` flag is kept, so the badge returns once they renew.
 - Same access rights as any active Asso member; no extra Firebase permissions.
 - `memberDirectory/{id}.isHonorary` / `honorSince` must match `assoMembers`, so a member cannot self-award the badge.
 - Admins demote by switching the type back to `officiel`; `memberType`/`honorSince` are then removed.

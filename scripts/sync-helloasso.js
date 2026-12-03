@@ -57,7 +57,16 @@ function hashEmail(email) {
   return createHash('sha256').update(normalizeEmail(email)).digest('hex');
 }
 
-function isActiveMembership(joinedAt) {
+// Membre d'honneur: a HelloAsso member promoted by the Bureau (memberType
+// 'honneur', set in admin.html). Exempt from the yearly fee, so the 365-day
+// rule never lapses them, and the merge below keeps memberType/honorSince
+// because HelloAsso orders never carry those fields.
+function isHonoraryMember(member) {
+  return !!member && member.memberType === 'honneur' && !!String(member.helloassoRef || '').trim();
+}
+
+function isActiveMembership(joinedAt, member) {
+  if (isHonoraryMember(member)) return true;
   if (!joinedAt) return true;
   const joinedTime = new Date(joinedAt).getTime();
   if (!Number.isFinite(joinedTime)) return false;
@@ -300,7 +309,7 @@ async function syncToFirebase(helloAssoMembers) {
       linkedin: incoming.linkedin || existing?.linkedin || '',
       expertise: incoming.expertise || existing?.expertise || '',
       motivation: incoming.motivation || existing?.motivation || '',
-      status: isActiveMembership(incoming.joinedAt) ? 'active' : 'inactive',
+      status: isActiveMembership(incoming.joinedAt, existing) ? 'active' : 'inactive',
       syncedAt
     };
     const audit = fieldAudit[id] || {};
@@ -312,13 +321,15 @@ async function syncToFirebase(helloAssoMembers) {
     else added++;
   }
 
-  // Preserve admin-created members not returned by HelloAsso.
+  // Preserve admin-created members not returned by HelloAsso. Honorary
+  // members are never deactivated here (see isHonoraryMember).
   const finalMembers = [...membersById.values()].map(member => ({
     ...member,
     id: member.id,
     email: normalizeEmail(member.email),
-    status: isActiveMembership(member.joinedAt) ? 'active' : 'inactive'
+    status: isActiveMembership(member.joinedAt, member) ? 'active' : 'inactive'
   }));
+  const honorary = finalMembers.filter(isHonoraryMember).length;
   // Runs before memberMap is built so a successful send's welcomeEmailSentAt
   // stamp (mutated onto these same objects) lands in the write below.
   const brevoResult = await syncMembersToBrevo(finalMembers, syncedAt);
@@ -354,6 +365,7 @@ async function syncToFirebase(helloAssoMembers) {
     updated,
     totalFromHelloAsso: helloAssoMembers.length,
     totalStored: finalMembers.length,
+    honorary,
     message
   };
 
@@ -390,6 +402,7 @@ async function main() {
 module.exports = {
   normalizeEmail,
   hashEmail,
+  isHonoraryMember,
   isActiveMembership,
   extractMembersFromOrders,
   objectToMembers,

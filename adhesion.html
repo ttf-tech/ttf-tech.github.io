@@ -479,6 +479,29 @@
     .dir-card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid #f1f5f9; }
     .dir-badge { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.6rem; font-weight: 800; padding: 0.18rem 0.55rem; border-radius: 99px; background: #dcfce7; color: #166534; }
     .dir-badge.board { background: #ede9fe; color: #5b21b6; }
+    /* Membre d'honneur · 榮譽會員 — amber/gold */
+    .dir-badge.honor { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .dir-card.is-honor { border-color: #fcd34d; box-shadow: inset 0 3px 0 #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #fff 50%); }
+    .dir-card.is-honor:hover { border-color: #f59e0b; box-shadow: inset 0 3px 0 #f59e0b, 0 6px 18px rgba(180,83,9,0.1); }
+    .dir-card.is-honor .dir-avatar { background: linear-gradient(135deg, #f59e0b, #b45309); }
+    .dir-chip.honor { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .dir-chip.honor[aria-pressed="true"] { background: #d97706; border-color: #d97706; color: #fff; }
+    .dir-since.honor { color: #b45309; font-weight: 700; }
+    .honor-card {
+      margin-top: 0.9rem; border-radius: 14px; padding: 1.25rem 1.4rem;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1.5px solid #fde68a;
+      display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; align-items: start;
+    }
+    .honor-card-icon { grid-row: span 3; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #fde68a; color: #b45309; font-size: 1.1rem; }
+    .honor-card-label { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #b45309; }
+    .honor-card-title { font-size: 1rem; font-weight: 800; color: #78350f; line-height: 1.3; }
+    .honor-card-title small { display: block; font-size: 0.72rem; font-weight: 600; color: #92400e; opacity: 0.8; margin-top: 0.1rem; }
+    .honor-card-body { grid-column: 2; font-size: 0.74rem; color: #57534e; line-height: 1.55; }
+    .honor-perks { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0; }
+    .honor-perk { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.66rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 99px; background: #fff; color: #92400e; border: 1px solid #fde68a; }
+    .honor-prereq { display: flex; gap: 0.4rem; font-size: 0.7rem; color: #78350f; background: rgba(255,255,255,0.7); border-radius: 10px; padding: 0.55rem 0.7rem; }
+    .honor-prereq i { color: #d97706; margin-top: 0.15rem; }
+    @media (max-width: 580px) { .honor-card { grid-template-columns: 1fr; } .honor-card-icon { grid-row: auto; } .honor-card-body { grid-column: 1; } }
     .dir-me-tag { position: absolute; top: 0.6rem; right: 0.6rem; font-size: 0.56rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #6d28d9; background: #ede9fe; border-radius: 99px; padding: 0.12rem 0.45rem; }
     .dir-since { font-size: 0.62rem; color: #94a3b8; white-space: nowrap; }
     .dir-li { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #0a66c2; background: #eff6ff; text-decoration: none; }
@@ -872,6 +895,29 @@
         </div>
 
       </div>
+
+      <div class="honor-card" id="membre-honneur">
+        <div class="honor-card-icon" aria-hidden="true"><i class="fas fa-star"></i></div>
+        <div class="honor-card-label">Sur nomination du Bureau · 由執委會任命</div>
+        <div class="honor-card-title">★ Membre d'honneur · 榮譽會員
+          <small>Gratuit — dispensé de cotisation annuelle · 免繳年費</small>
+        </div>
+        <div class="honor-card-body">
+          Distinction accordée aux membres qui ont rendu des services signalés à l'association ou qui contribuent,
+          par leur expertise et leur réseau, au rapprochement technologique entre la France et Taïwan.
+          <span style="display:block;margin-top:0.25rem;color:#a8a29e;">頒給對協會有卓越貢獻，或以專業與人脈推動台法科技交流的會員。</span>
+          <div class="honor-perks">
+            <span class="honor-perk"><i class="fas fa-euro-sign" aria-hidden="true"></i> Sans cotisation · 免年費</span>
+            <span class="honor-perk"><i class="fas fa-bolt" aria-hidden="true"></i> Accès prioritaire événements &amp; webinaires · 活動優先</span>
+            <span class="honor-perk"><i class="fas fa-comments" aria-hidden="true"></i> Voix consultative en AG · 會員大會諮詢權</span>
+          </div>
+          <div class="honor-prereq">
+            <i class="fas fa-circle-info" aria-hidden="true"></i>
+            <span><strong>Prérequis :</strong> être d'abord membre officiel via HelloAsso. Le Bureau nomme ensuite le membre d'honneur. ·
+            須先透過 HelloAsso 成為正式會員，再由執委會任命。</span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ── OCAC + BUREAU FRANÇAIS ─────────────────────────────────── -->
@@ -1085,7 +1131,7 @@
   <script src="assets/js/footer.js"></script>
   <script src="assets/js/firebase-read.js"></script>
   <script src="assets/js/member-gate.js?v=2"></script>
-  <script src="assets/js/member-directory.js?v=1"></script>
+  <script src="assets/js/member-directory.js?v=2"></script>
   <script>
   (function () {
     'use strict';
@@ -1101,6 +1147,7 @@
       { id: 'fiscal',     fr: 'Fiscalité',      zh: '稅務' }
     ];
     const GOAL_LABEL = Object.fromEntries(GOALS.map(g => [g.id, g.fr]));
+    const HONOR_FILTER = 'honor';
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fold = v => String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1110,6 +1157,10 @@
     function initials(name) {
       return String(name || '?').trim().split(/\s+/).map(w => w[0] || '').join('').toUpperCase().slice(0, 2) || '?';
     }
+    function honorYear(m) {
+      const d = new Date(m.honorSince || '');
+      return isNaN(d) ? '' : String(d.getFullYear());
+    }
     function since(iso) {
       const d = new Date(iso);
       return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
@@ -1118,8 +1169,8 @@
     function renderGoalChips() {
       const box = $('dir-goals');
       if (!box || box.dataset.built) return;
-      box.innerHTML = [{ id: '', fr: 'Tous', zh: '全部' }, ...GOALS].map(g =>
-        `<button type="button" class="dir-chip" data-goal="${g.id}" aria-pressed="${g.id === activeGoal}">${esc(g.fr)} · ${esc(g.zh)}</button>`
+      box.innerHTML = [{ id: '', fr: 'Tous', zh: '全部' }, { id: HONOR_FILTER, fr: '★ Membres d\u2019honneur', zh: '榮譽會員' }, ...GOALS].map(g =>
+        `<button type="button" class="dir-chip${g.id === HONOR_FILTER ? ' honor' : ''}" data-goal="${g.id}" aria-pressed="${g.id === activeGoal}">${esc(g.fr)} · ${esc(g.zh)}</button>`
       ).join('');
       box.addEventListener('click', e => {
         const btn = e.target.closest('.dir-chip');
@@ -1150,7 +1201,7 @@
         ? `<a class="dir-li" href="${esc(m.linkedin)}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn — ${esc(m.name)}"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>`
         : '';
       return `
-        <article class="dir-card${me ? ' is-me' : ''}">
+        <article class="dir-card${me ? ' is-me' : ''}${m.isHonorary ? ' is-honor' : ''}">
           ${me ? '<span class="dir-me-tag">Vous · 你</span>' : ''}
           <div class="dir-card-top">
             <div class="dir-avatar" aria-hidden="true">${esc(initials(m.name))}</div>
@@ -1164,11 +1215,15 @@
           </div>
           ${goals ? `<div class="dir-goals">${goals}</div>` : ''}
           <div class="dir-card-foot">
-            ${m.isAdmin
+            ${m.isHonorary
+              ? '<span class="dir-badge honor"><i class="fas fa-star" aria-hidden="true"></i> Membre d\u2019honneur · 榮譽會員</span>'
+              : m.isAdmin
               ? '<span class="dir-badge board"><i class="fas fa-user-shield" aria-hidden="true"></i> Bureau · 執委</span>'
               : '<span class="dir-badge"><i class="fas fa-circle-check" aria-hidden="true"></i> Membre officiel</span>'}
             <span style="display:flex;align-items:center;gap:0.45rem;">
-              ${m.joinedAt ? `<span class="dir-since">depuis ${esc(since(m.joinedAt))}</span>` : ''}
+              ${m.isHonorary
+                ? (honorYear(m) ? `<span class="dir-since honor">Nommé en ${esc(honorYear(m))}</span>` : '')
+                : (m.joinedAt ? `<span class="dir-since">depuis ${esc(since(m.joinedAt))}</span>` : '')}
               ${linkedin}
             </span>
           </div>
@@ -1190,7 +1245,7 @@
       const city = $('dir-city')?.value || '';
       const list = members.filter(m =>
         (!city || m.city === city) &&
-        (!activeGoal || (m.goals || []).includes(activeGoal)) &&
+        (!activeGoal || (activeGoal === HONOR_FILTER ? m.isHonorary === true : (m.goals || []).includes(activeGoal))) &&
         (!q || fold([m.name, m.nickname, m.job, m.expertise, m.city].join(' ')).includes(q))
       );
       const total = members.length;
@@ -1217,9 +1272,10 @@
       if (grid) { grid.setAttribute('aria-busy', 'true'); grid.innerHTML = '<div class="dir-skel"></div><div class="dir-skel"></div><div class="dir-skel"></div>'; }
     }
 
-    // Own card first, then alphabetical.
+    // Own card first, then Membres d'honneur, then the Bureau, then alphabetical.
     function sortMembers() {
-      members.sort((a, b) => (a.id === ownId ? -1 : b.id === ownId ? 1 : a.name.localeCompare(b.name, 'fr')));
+      const rank = m => (m.id === ownId ? 0 : m.isHonorary ? 1 : m.isAdmin ? 2 : 3);
+      members.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr'));
     }
 
     async function start(user) {

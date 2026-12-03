@@ -122,6 +122,9 @@
         "status": { ".validate": "newData.val() == 'active' || newData.val() == 'inactive'" },
         "syncedAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "createdAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "memberType": { ".validate": "newData.val() == 'officiel' || (newData.val() == 'honneur' && newData.parent().child('helloassoRef').isString() && newData.parent().child('helloassoRef').val().length > 0)" },
+        "honorSince": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "welcomeEmailSentAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "$other": { ".validate": false }
       }
     },
@@ -175,6 +178,8 @@
         },
         "joinedAt": { ".validate": "newData.isString() && newData.val().length <= 50 && newData.val() == newData.parent().parent().parent().child('assoMembers').child($memberId).child('joinedAt').val()" },
         "isAdmin": { ".validate": "newData.isBoolean() && (newData.val() == false || (auth != null && auth.token.email != null && (auth.token.email_verified == true && root.child('access/adminEmails').child(auth.token.email.toLowerCase().replace('.', ',')).child('active').val() == true)))" },
+        "isHonorary": { ".validate": "newData.isBoolean() && (newData.val() == false || newData.parent().parent().parent().child('assoMembers').child($memberId).child('memberType').val() == 'honneur')" },
+        "honorSince": { ".validate": "newData.isString() && newData.val().length <= 50 && newData.val() == newData.parent().parent().parent().child('assoMembers').child($memberId).child('honorSince').val()" },
         "updatedAt": { ".validate": "newData.isString() && newData.val().length <= 50" },
         "$other": { ".validate": false }
       }

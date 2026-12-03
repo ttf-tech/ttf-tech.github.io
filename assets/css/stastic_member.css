@@ -403,6 +403,27 @@
   color: #6d28d9;
   background: #ede9fe;
 }
+/* Membre d'honneur · 榮譽會員 — amber/gold */
+.sm-asso-role-badge.honor,
+.sm-badge-honor {
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+}
+.sm-asso-honor-card {
+  border-color: #fcd34d;
+  box-shadow: inset 0 3px 0 #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fff 45%);
+}
+.sm-member-type-hint {
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+.sm-member-type-hint i { margin-right: 0.25rem; }
+.sm-member-type-hint.is-honor { color: #b45309; }
+.sm-member-type-hint.is-warning { color: #be123c; font-weight: 600; }
 .sm-admin-profile-card {
   border-color: #c7d2fe;
   background: linear-gradient(160deg, #eef2ff 0%, #fff 60%);

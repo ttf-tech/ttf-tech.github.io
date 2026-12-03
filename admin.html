@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/stastic_member.css?v=2">
+  <link rel="stylesheet" href="assets/css/stastic_member.css?v=3">
   <link rel="stylesheet" href="assets/css/layout.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <!-- Firebase SDK (compat v9 — needed for Realtime Database) -->
@@ -609,6 +609,7 @@
             </span>
             <span class="sm-survey-banner-badges">
               <span class="sm-badge sm-badge-open"><i class="fas fa-check-circle"></i> HelloAsso validé</span>
+              <span class="sm-badge sm-badge-honor" title="Membres d'honneur · 榮譽會員"><i class="fas fa-star"></i> Membre d'honneur · <span id="asso-honor-count">0</span></span>
               <span class="sm-badge" style="background:#fef9c3;color:#854d0e;border:1px solid #fde68a;"><i class="fas fa-euro-sign"></i> 10€ / an</span>
             </span>
           </div>
@@ -625,6 +626,13 @@
               <div>
                 <strong>流程 · Workflow</strong>
                 <span>收到 HelloAsso 付款通知後，由管理員手動新增至此名單。 · Après réception du paiement HelloAsso, l'admin ajoute manuellement le membre ici.</span>
+              </div>
+            </div>
+            <div class="sm-survey-rule">
+              <i class="fas fa-star" style="color:#fcd34d;"></i>
+              <div>
+                <strong>榮譽會員 · Membre d'honneur</strong>
+                <span>Nommé par décision du Bureau, parmi les membres ayant déjà adhéré via HelloAsso. Ouvrez sa fiche → « Type de membre ». Dispensé de cotisation, jamais désactivé par Sync Asso. · 由執委會決議，從已完成 HelloAsso 入會的會員中任命；免年費，Sync Asso 不會將其停用。</span>
               </div>
             </div>
           </div>
@@ -644,6 +652,11 @@
           <option>Montpellier</option>
           <option>Taiwan</option>
           <option>Autres</option>
+        </select>
+        <select id="asso-type-filter" class="sm-input" style="max-width:190px;padding:0.5rem 0.75rem;font-size:0.82rem;" aria-label="Type de membre · 會員類型">
+          <option value="">Tous les types · 全部</option>
+          <option value="officiel">Membres officiels · 正式會員</option>
+          <option value="honneur">★ Membres d'honneur · 榮譽會員</option>
         </select>
         <button id="export-asso-csv-btn" class="sm-btn" style="background:#fff;border:1px solid #e2e8f0;color:#475569;">
           <i class="fas fa-file-csv"></i>Export CSV
@@ -1167,6 +1180,10 @@
             <label class="sm-label" for="annc-speaker-title">Titre du speaker · 講者職稱（選填）</label>
             <input id="annc-speaker-title" class="sm-input" type="text"
                    placeholder="ex: Senior Engineer @ Thales">
+            <label class="sm-asso-goal-check" style="margin-top:0.4rem;">
+              <input id="annc-host-honorary" type="checkbox">
+              <span>★ Intervenant membre d'honneur · 榮譽會員講者</span>
+            </label>
           </div>
           <div class="sm-form-group">
             <label class="sm-label" for="annc-topics">Topics · 主題標籤（逗號分隔）</label>
@@ -1601,6 +1618,20 @@
         </div>
 
         <div class="sm-form-group">
+          <label class="sm-label" for="am-member-type">Type de membre · 會員類型</label>
+          <select id="am-member-type" class="sm-input">
+            <option value="officiel">Membre officiel (HelloAsso · 10€/an) · 正式會員</option>
+            <option value="honneur">★ Membre d'honneur (Gratuit · Décision du Bureau) · 榮譽會員</option>
+          </select>
+          <div id="am-member-type-hint" class="sm-member-type-hint" aria-live="polite"></div>
+        </div>
+
+        <div id="am-honor-fields" class="sm-form-group" style="display:none;">
+          <label class="sm-label" for="am-honor-since">Nommé le (décision du Bureau) · 任命日期</label>
+          <input id="am-honor-since" class="sm-input" type="date">
+        </div>
+
+        <div class="sm-form-group">
           <label class="sm-label" for="am-name">Nom complet · 姓名 *</label>
           <input id="am-name" class="sm-input" type="text" placeholder="ex: Wei-Chen Liu">
         </div>
@@ -1677,7 +1708,7 @@
         </div>
 
         <div class="sm-form-group">
-          <label class="sm-label" for="am-helloasso">Référence HelloAsso (optionnel)</label>
+          <label class="sm-label" for="am-helloasso">Référence HelloAsso (requise pour Membre d'honneur · 榮譽會員必填)</label>
           <input id="am-helloasso" class="sm-input" type="text" placeholder="N° de commande HelloAsso">
         </div>
 
@@ -1726,7 +1757,7 @@
   </div>
   <!-- /ASSO MEMBER MODAL -->
 
-  <script src="assets/js/member-directory.js?v=1" defer></script>
-  <script src="assets/js/stastic_member.js?v=15" defer></script>
+  <script src="assets/js/member-directory.js?v=2" defer></script>
+  <script src="assets/js/stastic_member.js?v=16" defer></script>
 </body>
 </html>

@@ -91,6 +91,7 @@
   function isActiveMember(member) {
     if (!currentUser || !norm(currentUser.email)) return false;
     if (!member || norm(member.email) !== norm(currentUser.email)) return false;
+    if (member.memberType === 'honneur' && member.helloassoRef) return true; // Membre d'honneur — no yearly renewal
     if (!member.joinedAt) return true;
     const ageDays = (Date.now() - new Date(member.joinedAt).getTime()) / 86400000;
     return ageDays >= 0 && ageDays <= VALID_DAYS;

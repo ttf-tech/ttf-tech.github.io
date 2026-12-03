@@ -11,6 +11,12 @@
  *   - adhesion.html                   — reads + renders it
  *
  * A member hides themself with memberProfiles/{id}/directoryVisible = false.
+ *
+ * Membre d'honneur (榮譽會員): an existing HelloAsso member promoted by the
+ * Bureau — assoMembers/{id}.memberType === 'honneur' (absent = 'officiel').
+ * Honorary members are exempt from the yearly fee, so their membership never
+ * lapses on the 365-day joinedAt rule. Rules only accept 'honneur' on a record
+ * that carries a helloassoRef (the "HelloAsso first" prerequisite).
  */
 (function (root, factory) {
   const api = factory();
@@ -20,14 +26,31 @@
   'use strict';
 
   const VALID_DAYS = 365;
-  const ENTRY_FIELDS = ['id', 'name', 'nickname', 'city', 'job', 'expertise', 'linkedin', 'goals', 'joinedAt', 'isAdmin'];
+  const ENTRY_FIELDS = ['id', 'name', 'nickname', 'city', 'job', 'expertise', 'linkedin', 'goals', 'joinedAt', 'isAdmin', 'isHonorary', 'honorSince'];
   const GOAL_IDS = ['networking', 'jobs', 'knowledge', 'longterm', 'local', 'info', 'collab', 'fiscal'];
 
   const norm = value => String(value || '').trim().toLowerCase();
   const text = (value, max) => String(value || '').trim().slice(0, max);
 
+  function isHonorary(official) {
+    return !!official && official.memberType === 'honneur' && !!String(official.helloassoRef || '').trim();
+  }
+
+  // Paid membership lasts VALID_DAYS from joinedAt; honorary never lapses.
+  // Ignores the stored `status` — callers that compute status use this.
+  function isMembershipCurrent(official) {
+    if (!official) return false;
+    if (isHonorary(official)) return true;
+    if (!official.joinedAt) return true;
+    const joined = new Date(official.joinedAt).getTime();
+    if (!Number.isFinite(joined)) return false;
+    const ageDays = (Date.now() - joined) / 86400000;
+    return ageDays >= 0 && ageDays <= VALID_DAYS;
+  }
+
   function isActive(official) {
     if (!official || official.status === 'inactive') return false;
+    if (isHonorary(official)) return true;
     if (!official.joinedAt) return true;
     const joined = new Date(official.joinedAt).getTime();
     if (!Number.isFinite(joined)) return false;
@@ -77,6 +100,11 @@
     if (goals.length) entry.goals = goals;
     if (official.joinedAt) entry.joinedAt = String(official.joinedAt);
     if (options && options.isAdmin === true) entry.isAdmin = true;
+    // isHonorary/honorSince are copied verbatim: Rules require them to match assoMembers.
+    if (isHonorary(official)) {
+      entry.isHonorary = true;
+      if (official.honorSince) entry.honorSince = String(official.honorSince);
+    }
     return entry;
   }
 
@@ -106,5 +134,5 @@
     return ENTRY_FIELDS.some(field => JSON.stringify(a[field] ?? null) !== JSON.stringify(b[field] ?? null));
   }
 
-  return { VALID_DAYS, GOAL_IDS, isActive, safeLinkedin, buildEntry, buildMap, withTimestamp, differs };
+  return { VALID_DAYS, GOAL_IDS, isHonorary, isMembershipCurrent, isActive, safeLinkedin, buildEntry, buildMap, withTimestamp, differs };
 });

@@ -144,6 +144,23 @@
                 background: #fff; border: 1px dashed #e2e8f0; border-radius: 12px; }
     .ev-empty i { display: block; font-size: 1.8rem; opacity: 0.2; margin-bottom: 0.4rem; }
 
+    /* Membre d'honneur · 榮譽會員 — amber/gold */
+    .ev-honor-badge {
+      display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.58rem; font-weight: 800;
+      padding: 0.1rem 0.45rem; border-radius: 99px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;
+      white-space: nowrap;
+    }
+    .speaker-card.is-honor { border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb 0%, #fff 55%); }
+    .speaker-card.is-honor .speaker-avatar { background: linear-gradient(135deg, #f59e0b, #b45309); }
+    .honor-priority {
+      display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding: 0.8rem 1rem;
+      border-radius: 12px; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fde68a; color: #78350f; font-size: 0.78rem; line-height: 1.45;
+    }
+    .honor-priority-icon { flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fde68a; color: #b45309; }
+    .honor-priority strong { display: block; font-weight: 800; }
+    .honor-priority span { color: #92400e; font-size: 0.72rem; }
+
     /* Speaker grid */
     .speakers-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem;
@@ -227,6 +244,14 @@
 
     <!-- À venir events -->
     <section class="events-section">
+      <!-- Shown only to a signed-in Membre d'honneur (see script below). -->
+      <div class="honor-priority" id="honor-priority" role="status" hidden>
+        <div class="honor-priority-icon" aria-hidden="true"><i class="fas fa-star"></i></div>
+        <div>
+          <strong>Accès Prioritaire Membre d'Honneur · 榮譽會員優先通道</strong>
+          <span>Place réservée et gratuite pour les événements et webinaires. · 活動與線上講座保留免費席位。</span>
+        </div>
+      </div>
       <div class="section-title">
         <i class="fas fa-calendar-alt" style="color:#7c3aed;"></i>
         À venir · 即將到來
@@ -311,6 +336,7 @@
       <div class="ev-speaker">
         <i class="fas fa-microphone" style="font-size:0.6rem;color:#94a3b8;"></i>
         <strong>${escHtmlRead(ev.host)}</strong>
+        ${ev.hostHonorary === true ? '<span class="ev-honor-badge"><i class="fas fa-star" aria-hidden="true"></i> Membre d\u2019honneur · 榮譽會員</span>' : ''}
         ${ev.speakerTitle ? `<span class="ev-speaker-title">· ${escHtmlRead(ev.speakerTitle)}</span>` : ''}
       </div>` : '';
 
@@ -397,8 +423,9 @@
     for (const e of allEvents) {
       if (!e.host) continue;
       const key = e.host.trim();
-      if (!map[key]) map[key] = { name: key, role: '', topics: new Set(), talkCount: 0 };
+      if (!map[key]) map[key] = { name: key, role: '', topics: new Set(), talkCount: 0, honorary: false };
       map[key].talkCount++;
+      if (e.hostHonorary === true) map[key].honorary = true;
       if (e.speakerTitle) map[key].role = e.speakerTitle;
       (Array.isArray(e.topics) ? e.topics : []).forEach(t => map[key].topics.add(t));
     }
@@ -422,9 +449,10 @@
         const initials = s.name.split(' ').map(w => w[0] || '').slice(0, 2).join('').toUpperCase();
         const topicChips = [...s.topics].slice(0, 4).map(t => `<span class="speaker-topic-tag">${escHtmlRead(t)}</span>`).join('');
         return `
-          <div class="speaker-card">
+          <div class="speaker-card${s.honorary ? ' is-honor' : ''}">
             <div class="speaker-avatar">${initials}</div>
             <div class="speaker-name">${escHtmlRead(s.name)}</div>
+            ${s.honorary ? '<div style="margin-bottom:0.3rem;"><span class="ev-honor-badge"><i class="fas fa-star" aria-hidden="true"></i> Membre d\u2019honneur · 榮譽會員</span></div>' : ''}
             ${s.role ? `<div class="speaker-role">${escHtmlRead(s.role)}</div>` : ''}
             <div class="speaker-count">${s.talkCount} talk${s.talkCount !== 1 ? 's' : ''}</div>
             ${topicChips ? `<div class="speaker-topics">${topicChips}</div>` : ''}
@@ -458,6 +486,18 @@
   subscribeFirebaseData(function(data) {
     _allEvents = data.announcements;
     render(data);
+  });
+
+  // Priority-access banner for a signed-in Membre d'honneur. UX only: the
+  // flag comes from the member's own assoMembers record (Rules-protected).
+  document.addEventListener('ttf:member-gate-change', async e => {
+    const { hasAccess, isRestoring, user } = e.detail || {};
+    const banner = document.getElementById('honor-priority');
+    if (!banner || isRestoring) return;
+    if (!hasAccess || !user || typeof ttfResolveAssoMembership !== 'function') { banner.hidden = true; return; }
+    const membership = await ttfResolveAssoMembership(user);
+    const m = membership && membership.member;
+    banner.hidden = !(membership && membership.active && m && m.memberType === 'honneur' && m.helloassoRef);
   });
   </script>
   <div id="site-footer"></div>

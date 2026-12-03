@@ -26,6 +26,15 @@ Google Sign-In identifies a user. It does not by itself grant administrator or A
 - Can access Asso-only content such as protected offers, presentations, and replays.
 - Can edit only the matching `memberProfiles/{memberId}` record.
 
+### Membre d'honneur (榮譽會員)
+
+- An existing Asso member promoted by Bureau decision: `assoMembers/{memberId}.memberType = "honneur"` plus `honorSince` (date of the decision). Absent `memberType` means `officiel`.
+- "HelloAsso first": Rules accept `memberType: "honneur"` only when the same record has a non-empty `helloassoRef`. Admin UI locks the option until a reference is present.
+- Exempt from the yearly fee, so the 365-day `joinedAt` rule never sets them `inactive` (sync script, admin save, member gate, member profile and `member-directory.js` all apply the same exception).
+- Same access rights as any active Asso member; no extra Firebase permissions.
+- `memberDirectory/{id}.isHonorary` / `honorSince` must match `assoMembers`, so a member cannot self-award the badge.
+- Admins demote by switching the type back to `officiel`; `memberType`/`honorSince` are then removed and the normal 365-day rule applies again.
+
 ### Complete Asso member
 
 - Has active Asso membership.

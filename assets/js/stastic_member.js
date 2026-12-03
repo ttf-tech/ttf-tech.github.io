@@ -284,8 +284,20 @@ const HELLOASSO_PROFILE_OVERLAP = ['city', 'phone', 'linkedin'];
 const ASSO_ADMIN_AUDIT_FIELDS = [
   'name', 'nickname', 'gender', 'email', 'city', 'job', 'expertise', 'intro',
   'linkedin', 'phone', 'helloassoRef', 'motivation', 'joinedAt', 'goals',
-  'acceptsRules', 'notificationConsent'
+  'acceptsRules', 'notificationConsent', 'memberType', 'honorSince'
 ];
+
+// Membre d'honneur (榮譽會員) — an existing HelloAsso member promoted by the
+// Bureau. Stored as assoMembers/{id}.memberType = 'honneur' (absent means
+// 'officiel'); Rules reject 'honneur' without a helloassoRef.
+function _isHonoraryMember(m) {
+  return !!m && m.memberType === 'honneur' && !!String(m.helloassoRef || '').trim();
+}
+
+function _honorYear(m) {
+  const d = new Date(m?.honorSince || '');
+  return isNaN(d) ? '' : String(d.getFullYear());
+}
 
 function splitAssoMemberRecord(member) {
   const now = new Date().toISOString();
@@ -883,6 +895,11 @@ function renderAssoMembers() {
 
   const query   = (document.getElementById('asso-search')?.value   || '').toLowerCase();
   const cityFlt = (document.getElementById('asso-city-filter')?.value || '');
+  const typeFlt = (document.getElementById('asso-type-filter')?.value || '');
+
+  const honorTotal = (state.assoMembers || []).filter(_isHonoraryMember).length;
+  const honorBadge = document.getElementById('asso-honor-count');
+  if (honorBadge) honorBadge.textContent = honorTotal;
 
   const adminEmails = _directoryAdminEmails();
   const adminEmailSet = new Set(adminEmails);
@@ -932,12 +949,19 @@ function renderAssoMembers() {
                       (m.expertise || '').toLowerCase().includes(query) ||
                       (m.intro|| '').toLowerCase().includes(query);
     const matchCity = !cityFlt || m.city === cityFlt;
-    return matchQ && matchCity;
+    const matchType = !typeFlt ||
+      (typeFlt === 'honneur' ? _isHonoraryMember(m) : (m._isOfficial && !_isHonoraryMember(m)));
+    return matchQ && matchCity && matchType;
   });
+  // Honorary members and the Bureau first, then everyone else (stable).
+  const rank = m => (_isHonoraryMember(m) ? 0 : m._isAdmin ? 1 : 2);
+  list.sort((a, b) => rank(a) - rank(b));
 
   const countEl = document.getElementById('asso-count');
   if (countEl) {
-    countEl.textContent = `${list.length} membre${list.length !== 1 ? 's' : ''} officiel${list.length !== 1 ? 's' : ''} · ${list.length} 位正式會員`;
+    const honorShown = list.filter(_isHonoraryMember).length;
+    countEl.textContent = `${list.length} membre${list.length !== 1 ? 's' : ''} officiel${list.length !== 1 ? 's' : ''} · ${list.length} 位正式會員` +
+      (honorShown ? ` — dont ${honorShown} membre${honorShown !== 1 ? 's' : ''} d'honneur · 含 ${honorShown} 位榮譽會員` : '');
   }
 
   if (list.length === 0) {
@@ -962,7 +986,10 @@ function renderAssoMembers() {
     const goals    = (m.goals || []).slice(0, 3).map(g =>
       `<span class="sm-asso-goal-badge">${escHtml(goalMap[g] || g)}</span>`
     ).join('') + (m.goals?.length > 3 ? `<span class="sm-asso-goal-badge sm-asso-goal-more">+${m.goals.length - 3}</span>` : '');
-    const badge = m._isOfficial && m._isAdmin
+    const isHonor = _isHonoraryMember(m);
+    const badge = isHonor
+      ? `<span class="sm-asso-paid-badge sm-asso-role-badge honor"><i class="fas fa-star"></i> Membre d'honneur · 榮譽會員${m._isAdmin ? ' · Admin' : ''}</span>`
+      : m._isOfficial && m._isAdmin
       ? '<span class="sm-asso-paid-badge sm-asso-role-badge combined"><i class="fas fa-user-shield"></i> Membre officiel · Administrateur</span>'
       : m._isAdmin
         ? '<span class="sm-asso-paid-badge sm-asso-role-badge admin"><i class="fas fa-user-shield"></i> Administrateur</span>'
@@ -971,7 +998,7 @@ function renderAssoMembers() {
       ? `openAssoMemberModal('${escHtml(m.id)}')`
       : `openAdminProfileReadOnly(decodeURIComponent('${encodeURIComponent(m.email || '')}'))`;
     return `
-      <div class="sm-member-card sm-asso-card${m._isOfficial ? '' : ' sm-admin-profile-card'}" data-id="${escHtml(m.id)}"
+      <div class="sm-member-card sm-asso-card${m._isOfficial ? '' : ' sm-admin-profile-card'}${isHonor ? ' sm-asso-honor-card' : ''}" data-id="${escHtml(m.id)}"
            role="button" tabindex="0" onclick="${openCall}"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${openCall};}">
         <div class="sm-asso-card-top">
@@ -990,7 +1017,9 @@ function renderAssoMembers() {
           ${badge}
           ${m.linkedin ? `<a href="${escHtml(m.linkedin)}" target="_blank" onclick="event.stopPropagation()" class="sm-asso-linkedin"><i class="fab fa-linkedin"></i></a>` : ''}
         </div>
-        <div class="sm-member-joined"><i class="fas fa-calendar-alt" style="margin-right:0.3rem;opacity:0.5;"></i>${fmtDate(m.joinedAt || m.createdAt)}</div>
+        ${isHonor
+          ? `<div class="sm-member-joined" style="color:#b45309;"><i class="fas fa-award" style="margin-right:0.3rem;opacity:0.7;"></i>Nommé${_honorYear(m) ? ` en ${_honorYear(m)}` : ''} · 榮譽會員${_honorYear(m) ? ` ${_honorYear(m)}` : ''}</div>`
+          : `<div class="sm-member-joined"><i class="fas fa-calendar-alt" style="margin-right:0.3rem;opacity:0.5;"></i>${fmtDate(m.joinedAt || m.createdAt)}</div>`}
       </div>`;
   }).join('');
 }
@@ -1094,6 +1123,8 @@ function openAssoMemberModal(id = null, readOnlyProfile = null) {
     _setVal('am-helloasso',m.helloassoRef || '');
     _setVal('am-motivation',m.motivation || '');
     _setVal('am-joined',   m.joinedAt ? m.joinedAt.slice(0, 10) : '');
+    _setVal('am-member-type', _isHonoraryMember(m) ? 'honneur' : 'officiel');
+    _setVal('am-honor-since', m.honorSince ? String(m.honorSince).slice(0, 10) : '');
     _setChecked('am-accepts-rules', !!m.acceptsRules);
     _setChecked('am-notification-consent', !!m.notificationConsent);
     // Check goals — use saved selection if any, otherwise infer from the
@@ -1121,6 +1152,8 @@ function openAssoMemberModal(id = null, readOnlyProfile = null) {
     if (title) title.textContent = 'Ajouter membre Asso · 新增協會成員';
     ['am-name','am-nickname','am-gender','am-email','am-city','am-job','am-expertise','am-intro','am-linkedin','am-phone','am-helloasso','am-motivation'].forEach(id => _setVal(id, ''));
     _setVal('am-joined', new Date().toISOString().slice(0, 10));
+    _setVal('am-member-type', 'officiel');
+    _setVal('am-honor-since', '');
     _setChecked('am-accepts-rules', false);
     _setChecked('am-notification-consent', false);
     overlay?.querySelectorAll('input[name="am-goal"]').forEach(cb => { cb.checked = false; });
@@ -1128,8 +1161,48 @@ function openAssoMemberModal(id = null, readOnlyProfile = null) {
     if (auditEl) auditEl.style.display = 'none';
   }
 
+  _bindMemberTypeUI();
+  _refreshMemberTypeUI();
   _setAssoModalReadOnly(_assoModalReadOnly);
   if (overlay) overlay.classList.remove('hidden');
+}
+
+// "HelloAsso first": the honorary option is only selectable once the record
+// carries a HelloAsso reference. Rules enforce the same thing server-side.
+function _refreshMemberTypeUI() {
+  const select = document.getElementById('am-member-type');
+  if (!select) return;
+  const hint = document.getElementById('am-member-type-hint');
+  const honorFields = document.getElementById('am-honor-fields');
+  const hasRef = !!(document.getElementById('am-helloasso')?.value || '').trim();
+  const honorOption = select.querySelector('option[value="honneur"]');
+  if (honorOption) honorOption.disabled = !hasRef && select.value !== 'honneur';
+  const isHonor = select.value === 'honneur';
+  if (honorFields) honorFields.style.display = isHonor ? '' : 'none';
+  if (isHonor && !document.getElementById('am-honor-since')?.value) {
+    _setVal('am-honor-since', new Date().toISOString().slice(0, 10));
+  }
+  if (!hint) return;
+  hint.classList.remove('is-honor', 'is-warning');
+  if (isHonor && !hasRef) {
+    hint.classList.add('is-warning');
+    hint.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Référence HelloAsso requise : le membre doit d\'abord adhérer via HelloAsso. · 須先完成 HelloAsso 入會（請填寫 HelloAsso 參考編號）。';
+  } else if (isHonor) {
+    hint.classList.add('is-honor');
+    hint.innerHTML = '<i class="fas fa-star"></i> Dispensé de cotisation · accès prioritaire aux événements · voix consultative en AG. Reste actif sans renouvellement annuel. · 免年費、活動優先、會員大會諮詢投票權，無需每年續約。';
+  } else if (!hasRef) {
+    hint.innerHTML = '<i class="fas fa-lock"></i> Membre d\'honneur disponible après l\'adhésion HelloAsso (référence requise). · 完成 HelloAsso 入會後才可設為榮譽會員。';
+  } else {
+    hint.innerHTML = '<i class="fas fa-circle-info"></i> Cotisation annuelle via HelloAsso (10€/an). · 透過 HelloAsso 繳交年費。';
+  }
+}
+
+function _bindMemberTypeUI() {
+  const select = document.getElementById('am-member-type');
+  if (!select || select.dataset.bound) return;
+  select.addEventListener('change', _refreshMemberTypeUI);
+  document.getElementById('am-helloasso')?.addEventListener('input', _refreshMemberTypeUI);
+  select.dataset.bound = '1';
 }
 
 function _setVal(id, val) {
@@ -1158,7 +1231,8 @@ function applySurveyV4State() {
   }));
 }
 
-function _isAssoMembershipActive(joinedAt) {
+function _isAssoMembershipActive(joinedAt, member) {
+  if (_isHonoraryMember(member)) return true; // no yearly renewal
   if (!joinedAt) return true;
   const joinedTime = new Date(joinedAt).getTime();
   if (!Number.isFinite(joinedTime)) return false;
@@ -1223,7 +1297,7 @@ async function _writeAssoMemberV2(member, previousEmail, previousMember) {
   if (!_assoV2Ready || !member?.id || typeof ttfHashAssoEmail !== 'function') return;
   const email = (member.email || '').trim().toLowerCase();
   const previous = (previousEmail || '').trim().toLowerCase();
-  const active = _isAssoMembershipActive(member.joinedAt);
+  const active = _isAssoMembershipActive(member.joinedAt, member);
   const { official, profile } = splitAssoMemberRecord({ ...member, email });
   official.email = email;
   official.status = active ? 'active' : 'inactive';
@@ -1302,6 +1376,13 @@ async function saveAssoMember() {
   const existing = existingOfficial
     ? { ...existingOfficial, ...(existingProfile || {}), id: existingOfficial.id, email: existingOfficial.email, name: existingOfficial.name }
     : null;
+  const memberType = document.getElementById('am-member-type')?.value === 'honneur' ? 'honneur' : 'officiel';
+  const helloassoRefInput = document.getElementById('am-helloasso')?.value.trim() || '';
+  if (memberType === 'honneur' && !helloassoRefInput) {
+    showToast("Membre d'honneur : adhésion HelloAsso requise d'abord · 榮譽會員須先完成 HelloAsso 入會", 4500);
+    document.getElementById('am-helloasso')?.focus();
+    return;
+  }
   const acceptsRules = !!document.getElementById('am-accepts-rules')?.checked;
   const notificationConsent = !!document.getElementById('am-notification-consent')?.checked;
   const member = {
@@ -1330,6 +1411,15 @@ async function saveAssoMember() {
   };
 
   const savedMember = { ...(existing || {}), id: _assoModalId || uid(), ...member };
+  // Absent memberType means 'officiel', so plain members keep their record
+  // unchanged (and no audit entry) unless they are actually promoted.
+  if (memberType === 'honneur') {
+    savedMember.memberType = 'honneur';
+    savedMember.honorSince = document.getElementById('am-honor-since')?.value || new Date().toISOString().slice(0, 10);
+  } else {
+    delete savedMember.memberType;
+    delete savedMember.honorSince;
+  }
   try {
     const saved = await _writeAssoMemberV2(
       savedMember,
@@ -1382,7 +1472,7 @@ function exportAssoCSV() {
   if (!state.assoMembers.length) { showToast('Aucun membre officiel à exporter.'); return; }
 
   const goalMap = Object.fromEntries(ASSO_GOALS.map(g => [g.id, g.fr]));
-  const cols = ['Nom','Surnom','Genre','Email','Ville','Poste / Entreprise',"Domaine d'expertise",'Téléphone','LinkedIn','Relation / Objectifs','Intro','Pourquoi devenir membre','Statuts acceptés','Date acceptation statuts','Notifications acceptées','Date consentement notifications','Réf HelloAsso','Date adhésion'];
+  const cols = ['Nom','Surnom','Genre','Email','Ville','Poste / Entreprise',"Domaine d'expertise",'Téléphone','LinkedIn','Relation / Objectifs','Intro','Pourquoi devenir membre','Statuts acceptés','Date acceptation statuts','Notifications acceptées','Date consentement notifications','Réf HelloAsso','Date adhésion','statut_membre','Membre d\'honneur depuis'];
 
   const escape = v => `"${String(v || '').replace(/"/g, '""')}"`;
 
@@ -1404,7 +1494,9 @@ function exportAssoCSV() {
     m.notificationConsent ? 'Oui' : 'Non',
     m.notificationConsentAt ? m.notificationConsentAt.slice(0, 10) : '',
     m.helloassoRef || '',
-    m.joinedAt ? m.joinedAt.slice(0, 10) : ''
+    m.joinedAt ? m.joinedAt.slice(0, 10) : '',
+    _isHonoraryMember(m) ? 'honneur' : 'officiel',
+    _isHonoraryMember(m) && m.honorSince ? String(m.honorSince).slice(0, 10) : ''
   ].map(escape).join(','));
 
   const csv  = [cols.map(escape).join(','), ...rows].join('\r\n');
@@ -2114,6 +2206,8 @@ function _fillAnncForm(a) {
   set('annc-replay',        a.replayUrl || '');
   set('annc-slides',        a.slideUrl  || '');
   set('annc-speaker-title', a.speakerTitle || '');
+  const honorEl = document.getElementById('annc-host-honorary');
+  if (honorEl) honorEl.checked = a.hostHonorary === true;
   set('annc-topics',        Array.isArray(a.topics) ? a.topics.join(', ') : (a.topics || ''));
 }
 
@@ -2129,6 +2223,8 @@ function _clearAnncForm() {
   set('annc-replay',        '');
   set('annc-slides',        '');
   set('annc-speaker-title', '');
+  const honorEl = document.getElementById('annc-host-honorary');
+  if (honorEl) honorEl.checked = false;
   set('annc-topics',        '');
 }
 
@@ -2173,6 +2269,7 @@ function saveAnnc() {
   const replayUrl    = get('annc-replay');
   const slideUrl     = get('annc-slides');
   const speakerTitle = get('annc-speaker-title');
+  const hostHonorary = !!document.getElementById('annc-host-honorary')?.checked;
   const topicsRaw    = get('annc-topics');
   const topics       = topicsRaw ? topicsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
 
@@ -2189,6 +2286,7 @@ function saveAnnc() {
       a.replayUrl    = replayUrl;
       a.slideUrl     = slideUrl;
       a.speakerTitle = speakerTitle;
+      a.hostHonorary = hostHonorary;
       a.topics       = topics;
     }
     showToast('Annonce mise à jour · 公告已更新');
@@ -2205,6 +2303,7 @@ function saveAnnc() {
       replayUrl,
       slideUrl,
       speakerTitle,
+      hostHonorary,
       topics,
       createdAt:    new Date().toISOString()
     });
@@ -3435,6 +3534,7 @@ function init() {
   const assoCityFilter = document.getElementById('asso-city-filter');
   if (assoSearch)     assoSearch.addEventListener('input', () => { _assoPage = 1; renderAssoMembers(); });
   if (assoCityFilter) assoCityFilter.addEventListener('change', () => { _assoPage = 1; renderAssoMembers(); });
+  document.getElementById('asso-type-filter')?.addEventListener('change', () => { _assoPage = 1; renderAssoMembers(); });
 
   const assoPrevBtn = document.getElementById('asso-prev-btn');
   const assoNextBtn = document.getElementById('asso-next-btn');

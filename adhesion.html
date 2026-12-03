@@ -209,28 +209,14 @@
     .reg-item-title { font-size: 0.78rem; font-weight: 700; color: #1e1b4b; margin-bottom: 0.1rem; }
     .reg-item-desc  { font-size: 0.7rem; color: #475569; line-height: 1.45; }
 
-    /* ── Financial transparency ── */
-    .finance-card {
-      background: linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 100%);
-      border: 1.5px solid #86efac; border-radius: 14px; padding: 1.4rem 1.6rem;
-      display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap;
+    /* ── Pricing note ── */
+    .price-note {
+      display: flex; gap: 0.6rem; align-items: flex-start; margin-bottom: 0.9rem;
+      padding: 0.75rem 0.95rem; border-radius: 12px; background: #faf5ff; border: 1px solid #ddd6fe;
+      font-size: 0.76rem; color: #4c1d95; line-height: 1.55;
     }
-    .finance-icon {
-      width: 46px; height: 46px; border-radius: 12px;
-      background: #16a34a; color: #fff; font-size: 1.1rem;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .finance-body { flex: 1; min-width: 200px; }
-    .finance-body h3 { font-size: 0.9rem; font-weight: 800; color: #064e3b; margin-bottom: 0.2rem; }
-    .finance-body .zh { font-size: 0.72rem; color: #065f46; margin-bottom: 0.6rem; }
-    .finance-body p { font-size: 0.78rem; color: #064e3b; line-height: 1.6; }
-    .finance-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.65rem; }
-    .finance-pill {
-      display: inline-flex; align-items: center; gap: 0.3rem;
-      background: rgba(22,163,74,0.1); border: 1px solid rgba(22,163,74,0.3);
-      color: #166534; font-size: 0.68rem; font-weight: 600;
-      padding: 0.2rem 0.6rem; border-radius: 99px;
-    }
+    .price-note > i { color: #7c3aed; margin-top: 0.2rem; }
+    .price-note-zh { display: block; margin-top: 0.2rem; color: #6d28d9; opacity: 0.85; }
 
     /* ── Steps (join process) ── */
     .steps { display: flex; flex-direction: column; gap: 0; position: relative; }
@@ -396,10 +382,8 @@
       }
       .compare-price-value.official { background: #ede9fe; color: #7c3aed; }
       .official-reg-card,
-      .finance-card,
       .notice-card { padding: 1.2rem 1rem; }
-      .official-reg-body,
-      .finance-body { min-width: 0; }
+      .official-reg-body { min-width: 0; }
       .reg-item { gap: 0.6rem; padding: 0.65rem; }
       .step-row { gap: 0.9rem; }
       .cta-card { padding: 1.5rem 1rem; gap: 1.25rem; }
@@ -848,6 +832,15 @@
         Tarifs · 費用
       </div>
 
+      <div class="price-note">
+        <i class="fas fa-mug-hot" aria-hidden="true"></i>
+        <span>
+          Désolés pour cette étape supplémentaire… La cotisation ne coûte que le prix de deux cafés (un seul pour les étudiants),
+          et elle soutient les membres qui s'investissent pour l'association.
+          <span class="price-note-zh">很抱歉需要多這一個步驟……會費其實只是兩杯咖啡的價格（學生只要一杯咖啡），也是支持為協會付出貢獻的成員們。</span>
+        </span>
+      </div>
+
       <div class="pricing-grid">
 
         <div class="price-card student">
@@ -974,31 +967,6 @@
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── FINANCIAL TRANSPARENCY ─────────────────────────────────── -->
-    <section class="adh-section">
-      <div class="section-title">
-        <i class="fas fa-chart-pie" style="color:#059669;"></i>
-        Transparence financière · 財務透明
-      </div>
-
-      <div class="finance-card">
-        <div class="finance-icon"><i class="fas fa-balance-scale"></i></div>
-        <div class="finance-body">
-          <h3>Comptes ouverts aux membres · 帳目對會員公開</h3>
-          <div class="zh">協會財務對正式會員完全透明，年度大會上公開帳目，歡迎會員參與財務決策討論。</div>
-          <p>
-            Les comptes de l'association sont présentés lors de chaque <strong>Assemblée Générale Annuelle</strong>. En tant que membre adhérent, tu peux participer aux discussions et brainstormings sur la gestion des finances de l'association : allocation des subventions, budgets événementiels, politique tarifaire.
-          </p>
-          <div class="finance-pills">
-            <span class="finance-pill"><i class="fas fa-file-alt"></i> Bilan annuel en AG</span>
-            <span class="finance-pill"><i class="fas fa-users"></i> Brainstorming finances ouvert</span>
-            <span class="finance-pill"><i class="fas fa-vote-yea"></i> Vote sur le budget</span>
-            <span class="finance-pill"><i class="fas fa-eye"></i> 財務帳目公開</span>
           </div>
         </div>
       </div>

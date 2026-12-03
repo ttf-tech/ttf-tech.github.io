@@ -583,10 +583,15 @@
 
       <div class="sm-members-toolbar">
         <input id="member-search" class="sm-search" type="text" placeholder="Rechercher un membre…">
+        <button id="export-members-xlsx-btn" class="sm-btn" style="background:#fff;border:1px solid #e2e8f0;color:#475569;">
+          <i class="fas fa-file-excel" style="color:#16a34a;"></i>Export Excel
+        </button>
         <button id="add-member-btn" class="sm-btn sm-btn-emerald">
           <i class="fas fa-user-plus"></i>+ Ajouter membre
         </button>
       </div>
+
+      <div class="sm-members-count" id="members-count"></div>
 
       <div class="sm-members-grid" id="members-grid">
         <!-- Injected by JS -->
@@ -1758,6 +1763,6 @@
   <!-- /ASSO MEMBER MODAL -->
 
   <script src="assets/js/member-directory.js?v=2" defer></script>
-  <script src="assets/js/stastic_member.js?v=16" defer></script>
+  <script src="assets/js/stastic_member.js?v=17" defer></script>
 </body>
 </html>

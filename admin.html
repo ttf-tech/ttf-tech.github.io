@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/stastic_member.css?v=3">
+  <link rel="stylesheet" href="assets/css/stastic_member.css?v=4">
   <link rel="stylesheet" href="assets/css/layout.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <!-- Firebase SDK (compat v9 — needed for Realtime Database) -->
@@ -583,6 +583,9 @@
 
       <div class="sm-members-toolbar">
         <input id="member-search" class="sm-search" type="text" placeholder="Rechercher un membre…">
+        <button id="wa-import-btn" class="sm-btn" style="background:#fff;border:1px solid #bbf7d0;color:#15803d;">
+          <i class="fab fa-whatsapp"></i>Import WhatsApp
+        </button>
         <button id="export-members-xlsx-btn" class="sm-btn" style="background:#fff;border:1px solid #e2e8f0;color:#475569;">
           <i class="fas fa-file-excel" style="color:#16a34a;"></i>Export Excel
         </button>
@@ -1095,6 +1098,56 @@
     </div>
   </div>
   <!-- /MEMBER MODAL -->
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- WHATSAPP IMPORT MODAL                                      -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div id="wa-import-modal" class="sm-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wa-import-title">
+    <div class="sm-modal-box" style="max-width:640px;">
+      <div class="sm-modal-header">
+        <span class="sm-modal-title" id="wa-import-title"><i class="fab fa-whatsapp" style="color:#16a34a;margin-right:0.35rem;"></i>Import WhatsApp · 匯入 WhatsApp 名單</span>
+        <button id="wa-import-close" class="sm-modal-close" type="button" aria-label="Fermer">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="sm-modal-body" style="max-height:70vh;overflow-y:auto;">
+
+        <div id="wa-step-paste">
+          <div class="wa-howto">
+            <strong>Comment faire · 步驟</strong>
+            <ol>
+              <li>WhatsApp → groupe → infos du groupe → « Voir tout » les membres. · 開啟群組資訊，查看全部成員。</li>
+              <li>Sélectionnez toute la liste, copiez, collez ci-dessous. Plusieurs collages à la suite sont acceptés. · 全選複製後貼上，可分多次貼上。</li>
+              <li>Seuls les nouveaux noms sont ajoutés ; les numéros de téléphone ne sont jamais enregistrés. · 只新增新名字，電話號碼不會儲存。</li>
+            </ol>
+          </div>
+          <label class="sm-label" for="wa-import-text">Liste des membres WhatsApp · WhatsApp 成員名單</label>
+          <textarea id="wa-import-text" class="sm-input" rows="10" style="resize:vertical;font-size:0.8rem;"
+                    placeholder="Alex&#10;Amanda Chen&#10;Kevin (+33 6 …)&#10;…"></textarea>
+        </div>
+
+        <div id="wa-step-preview" style="display:none;">
+          <div id="wa-preview"></div>
+        </div>
+
+      </div>
+      <div class="sm-modal-footer">
+        <button id="wa-cancel-btn" type="button"
+                style="padding:0.5rem 1.1rem;border-radius:7px;border:1px solid #e2e8f0;background:#fff;color:#64748b;font-size:0.82rem;font-weight:600;cursor:pointer;margin-right:auto;">
+          Annuler · 取消
+        </button>
+        <button id="wa-back-btn" type="button" style="display:none;padding:0.5rem 1.1rem;border-radius:7px;border:1px solid #e2e8f0;background:#fff;color:#475569;font-size:0.82rem;font-weight:600;cursor:pointer;">
+          <i class="fas fa-arrow-left"></i> Modifier la liste
+        </button>
+        <button id="wa-analyze-btn" type="button"
+                style="padding:0.5rem 1.25rem;border-radius:7px;border:none;background:#0a2d42;color:#fff;font-size:0.82rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:0.4rem;">
+          <i class="fas fa-magnifying-glass"></i>Analyser · 分析
+        </button>
+        <button id="wa-confirm-btn" type="button" class="sm-btn sm-btn-emerald" style="display:none;"></button>
+      </div>
+    </div>
+  </div>
+  <!-- /WHATSAPP IMPORT MODAL -->
 
   <!-- ══════════════════════════════════════════════════════════ -->
   <!-- ANNOUNCEMENT MODAL                                         -->
@@ -1763,6 +1816,6 @@
   <!-- /ASSO MEMBER MODAL -->
 
   <script src="assets/js/member-directory.js?v=2" defer></script>
-  <script src="assets/js/stastic_member.js?v=17" defer></script>
+  <script src="assets/js/stastic_member.js?v=18" defer></script>
 </body>
 </html>

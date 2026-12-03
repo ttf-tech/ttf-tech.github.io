@@ -1566,6 +1566,202 @@ function exportMembersXlsx() {
   showToast(`${members.length} membres exportés · 已匯出 ${members.length} 位成員`);
 }
 
+// ══════════════════════════════════════════════════════════════
+// IMPORT WHATSAPP — paste the group's member list, preview, add only new names.
+// communityMembers is publicly readable: phone numbers are never stored.
+// Writes are additive multi-path updates (never a set() of the whole node).
+// ══════════════════════════════════════════════════════════════
+const _WA_PHONE_IN_NAME = /\s*\(\s*\+[\d\s().-]{6,}\)\s*/g;
+const _WA_PHONE_ONLY    = /^\+?[\d\s().-]{7,}$/;
+const _WA_NOISE         = [/^~+$/, /^capture d.(é|e)cran/i, /\.(png|jpe?g|heic|gif)$/i, /^\+\s*\d{1,2}$/];
+
+function _waNorm(s) {
+  return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '')
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+    .toLowerCase().replace(/[^0-9a-z㐀-鿿]+/g, ' ').trim();
+}
+// "Kevin (2)" → "Kevin": the site's own suffix for same-name members.
+function _waBase(name) { return String(name || '').replace(/\s*\(\d+\)\s*$/, '').trim(); }
+function _waTokens(s) { return new Set(_waNorm(s).split(' ').filter(Boolean)); }
+function _waSubset(a, b) { if (!a.size) return false; for (const t of a) if (!b.has(t)) return false; return true; }
+function _waSimilar(a, b) {
+  if (a.length < 5 || b.length < 5) return false;
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]; prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length) >= 0.85;
+}
+
+/**
+ * @param {string} text            pasted WhatsApp list (one per line, or separated by 2+ spaces)
+ * @param {string[]} existingNames  every name currently on the site
+ * @returns {{already:{name,match}[], probable:{name,candidates}[], fresh:{name,original}[], ignored:{raw,reason}[]}}
+ */
+function _waAnalyze(text, existingNames) {
+  const ignored = [];
+  const entries = [];
+  String(text || '').split(/\r?\n|\s{2,}|\t/).map(s => s.trim()).filter(Boolean).forEach(raw => {
+    if (_WA_NOISE.some(re => re.test(raw))) return;            // screenshot captions, "+ 1", "~"
+    if (_WA_PHONE_ONLY.test(raw)) { ignored.push({ raw, reason: 'phone' }); return; }
+    const name = raw.replace(_WA_PHONE_IN_NAME, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (!_waNorm(name)) { ignored.push({ raw, reason: 'empty' }); return; }
+    entries.push({ raw, name, key: _waNorm(name), hadPhone: name !== raw });
+  });
+  // Same contact pasted twice (overlapping copies): keep one. Two different
+  // contacts with the same display name differ by their stripped phone.
+  const seenRaw = new Set();
+  const unique = entries.filter(e => !seenRaw.has(e.raw) && seenRaw.add(e.raw));
+
+  // How many site members already share each base name ("Kevin", "Kevin (2)" → 2).
+  const existingByKey = new Map();
+  existingNames.forEach(n => {
+    const k = _waNorm(_waBase(n));
+    if (!existingByKey.has(k)) existingByKey.set(k, []);
+    existingByKey.get(k).push(n);
+  });
+  const usedPerKey = new Map();
+  const already = [], rest = [];
+  unique.forEach(e => {
+    const pool = existingByKey.get(e.key) || [];
+    const used = usedPerKey.get(e.key) || 0;
+    if (used < pool.length) { already.push({ name: e.raw, match: pool[used] }); usedPerKey.set(e.key, used + 1); }
+    else rest.push(e);
+  });
+
+  // Near matches only against site members nobody in this paste already claimed.
+  const claimed = new Set(already.map(a => a.match));
+  const unclaimed = existingNames.filter(n => !claimed.has(n));
+  const probable = [], freshEntries = [];
+  rest.forEach(e => {
+    const t = _waTokens(e.name);
+    const candidates = unclaimed.filter(n => {
+      const u = _waTokens(_waBase(n));
+      return _waSubset(t, u) || _waSubset(u, t) || _waSimilar(e.key, _waNorm(_waBase(n)));
+    });
+    if (candidates.length) probable.push({ name: e.name, original: e.raw, candidates });
+    else freshEntries.push(e);
+  });
+
+  // Final display names: unique against the site and this batch ("Pei", "Pei (2)").
+  const taken = new Set(existingNames.map(n => n.trim().toLowerCase()));
+  const uniqueName = base => {
+    let candidate = base, i = 2;
+    while (taken.has(candidate.toLowerCase())) candidate = `${base} (${i++})`;
+    taken.add(candidate.toLowerCase());
+    return candidate;
+  };
+  const fresh = freshEntries.map(e => ({ name: uniqueName(e.name), original: e.raw }));
+  probable.forEach(p => { p.name = uniqueName(p.name); });
+  return { already, probable, fresh, ignored };
+}
+
+let _waResult = null;
+
+function openWaImportModal() {
+  _waResult = null;
+  const ta = document.getElementById('wa-import-text');
+  if (ta) ta.value = '';
+  _waShowStep(1);
+  document.getElementById('wa-import-modal')?.classList.remove('hidden');
+  setTimeout(() => ta?.focus(), 50);
+}
+
+function closeWaImportModal() {
+  document.getElementById('wa-import-modal')?.classList.add('hidden');
+  _waResult = null;
+}
+
+function _waShowStep(step) {
+  document.getElementById('wa-step-paste').style.display   = step === 1 ? '' : 'none';
+  document.getElementById('wa-step-preview').style.display = step === 2 ? '' : 'none';
+  document.getElementById('wa-analyze-btn').style.display  = step === 1 ? '' : 'none';
+  document.getElementById('wa-back-btn').style.display     = step === 2 ? '' : 'none';
+  document.getElementById('wa-confirm-btn').style.display  = step === 2 ? '' : 'none';
+}
+
+function analyzeWaImport() {
+  const text = document.getElementById('wa-import-text')?.value || '';
+  if (!text.trim()) { showToast('Collez la liste WhatsApp · 請貼上 WhatsApp 名單'); return; }
+  _waResult = _waAnalyze(text, state.members.map(m => m.name));
+  const { already, probable, fresh, ignored } = _waResult;
+  const row = (inner, extra = '') => `<label class="wa-row${extra}">${inner}</label>`;
+  const section = (cls, icon, title, count, body, open = true) => count ? `
+    <details class="wa-section ${cls}"${open ? ' open' : ''}>
+      <summary><i class="fas ${icon}"></i> ${title} <span class="wa-count">${count}</span></summary>
+      <div class="wa-list">${body}</div>
+    </details>` : '';
+  document.getElementById('wa-preview').innerHTML = `
+    <div class="wa-chips">
+      <span class="wa-chip new"><i class="fas fa-plus"></i> ${fresh.length} nouveaux · 新成員</span>
+      <span class="wa-chip maybe"><i class="fas fa-circle-question"></i> ${probable.length} à vérifier · 待確認</span>
+      <span class="wa-chip same"><i class="fas fa-check"></i> ${already.length} déjà sur le site · 已在名單</span>
+      ${ignored.length ? `<span class="wa-chip skip"><i class="fas fa-ban"></i> ${ignored.length} ignorés · 略過</span>` : ''}
+    </div>
+    ${section('new', 'fa-user-plus', 'Nouveaux membres · 新成員', fresh.length,
+      fresh.map((f, i) => row(`<input type="checkbox" data-wa="fresh" data-i="${i}" checked>
+        <span><strong>${escHtml(f.name)}</strong>${f.original !== f.name ? `<em> — WhatsApp : ${escHtml(f.original.replace(_WA_PHONE_IN_NAME, ' (n° masqué)'))}</em>` : ''}</span>`)).join(''))}
+    ${section('maybe', 'fa-circle-question', 'Probablement déjà sur le site · 可能已在名單（打勾 = 仍新增）', probable.length,
+      probable.map((p, i) => row(`<input type="checkbox" data-wa="probable" data-i="${i}">
+        <span><strong>${escHtml(p.name)}</strong> <em>≈ ${p.candidates.map(escHtml).join(' · ')}</em></span>`)).join(''))}
+    ${section('same', 'fa-check', 'Déjà sur le site · 已在名單', already.length,
+      `<div class="wa-inline">${already.map(a => escHtml(a.match)).join(' · ')}</div>`, false)}
+    ${section('skip', 'fa-ban', 'Ignorés — numéros de téléphone sans nom (jamais publiés) · 只有電話號碼，不會公開', ignored.length,
+      `<div class="wa-inline">${ignored.length} contact${ignored.length > 1 ? 's' : ''} sans nom. Ajoutez-les à la main avec un prénom si besoin. · 請以名字手動新增。</div>`, false)}
+    ${!fresh.length && !probable.length ? '<div class="sm-empty" style="padding:1.2rem;"><i class="fas fa-circle-check"></i><h3>Tout est déjà à jour · 名單已是最新</h3></div>' : ''}`;
+  document.getElementById('wa-preview').onchange = _waUpdateConfirm;
+  _waUpdateConfirm();
+  _waShowStep(2);
+}
+
+function _waSelected() {
+  if (!_waResult) return [];
+  return [...document.querySelectorAll('#wa-preview input[data-wa]:checked')].map(cb =>
+    (cb.dataset.wa === 'fresh' ? _waResult.fresh : _waResult.probable)[Number(cb.dataset.i)].name);
+}
+
+function _waUpdateConfirm() {
+  const n = _waSelected().length;
+  const btn = document.getElementById('wa-confirm-btn');
+  if (!btn) return;
+  btn.disabled = n === 0;
+  btn.innerHTML = `<i class="fas fa-user-plus"></i> Ajouter ${n} membre${n !== 1 ? 's' : ''} · 新增 ${n} 位`;
+}
+
+async function confirmWaImport() {
+  const names = _waSelected();
+  if (!names.length) return;
+  // Re-check against the live list: someone may have joined since the preview.
+  const existing = new Set(state.members.map(m => m.name.trim().toLowerCase()));
+  const today = new Date().toISOString();
+  const note = `Import WhatsApp ${today.slice(0, 10)}`;
+  const updates = {};
+  names.filter(n => !existing.has(n.trim().toLowerCase())).forEach(name => {
+    const id = uid();
+    updates[`communityMembers/${id}`] = { id, name, joinedAt: today, note, source: 'admin' };
+  });
+  const count = Object.keys(updates).length;
+  if (!count) { showToast('Rien à ajouter · 沒有需要新增的成員'); closeWaImportModal(); return; }
+  const btn = document.getElementById('wa-confirm-btn');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Ajout… · 新增中'; }
+  try {
+    await firebase.database().ref().update(updates);   // additive: existing members untouched
+    // The live listener refreshes state.members; stats use that list.
+    setTimeout(() => persistPublicStats().catch(e => console.warn('[publicStats]', e)), 1500);
+    showToast(`${count} membre${count > 1 ? 's' : ''} ajouté${count > 1 ? 's' : ''} depuis WhatsApp · 已新增 ${count} 位`, 4000);
+    closeWaImportModal();
+  } catch (error) {
+    console.warn('[WhatsApp import] failed', error);
+    showToast('Import Firebase impossible · 匯入失敗', 5000);
+    _waUpdateConfirm();
+  }
+}
+
 function exportAssoCSV() {
   if (!state.assoMembers.length) { showToast('Aucun membre officiel à exporter.'); return; }
 
@@ -3584,6 +3780,15 @@ function init() {
   const addMemberBtn = document.getElementById('add-member-btn');
   if (addMemberBtn) addMemberBtn.addEventListener('click', () => openMemberModal());
   document.getElementById('export-members-xlsx-btn')?.addEventListener('click', exportMembersXlsx);
+  document.getElementById('wa-import-btn')?.addEventListener('click', openWaImportModal);
+  document.getElementById('wa-import-close')?.addEventListener('click', closeWaImportModal);
+  document.getElementById('wa-cancel-btn')?.addEventListener('click', closeWaImportModal);
+  document.getElementById('wa-analyze-btn')?.addEventListener('click', analyzeWaImport);
+  document.getElementById('wa-back-btn')?.addEventListener('click', () => _waShowStep(1));
+  document.getElementById('wa-confirm-btn')?.addEventListener('click', confirmWaImport);
+  document.getElementById('wa-import-modal')?.addEventListener('click', e => {
+    if (e.target.id === 'wa-import-modal') closeWaImportModal();
+  });
 
   // Vote modal buttons
   const voteClose  = document.getElementById('vote-modal-close');

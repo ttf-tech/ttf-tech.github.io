@@ -1959,3 +1959,26 @@ body.mg-auth-restoring .upgrade-to-asso-banner { display: none !important; }
     text-align: center;
   }
 }
+
+/* ── Import WhatsApp modal ── */
+.wa-howto { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 0.7rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.72rem; color: #14532d; line-height: 1.55; }
+.wa-howto ol { margin: 0.3rem 0 0 1.1rem; list-style: decimal; }
+.wa-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+.wa-chip { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.7rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 99px; }
+.wa-chip.new   { background: #dcfce7; color: #166534; }
+.wa-chip.maybe { background: #fef3c7; color: #92400e; }
+.wa-chip.same  { background: #f1f5f9; color: #475569; }
+.wa-chip.skip  { background: #fff1f2; color: #be123c; }
+.wa-section { border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 0.6rem; overflow: hidden; }
+.wa-section summary { cursor: pointer; padding: 0.55rem 0.8rem; font-size: 0.78rem; font-weight: 700; color: #0f172a; background: #f8fafc; display: flex; align-items: center; gap: 0.4rem; }
+.wa-section.new summary i   { color: #16a34a; }
+.wa-section.maybe summary i { color: #d97706; }
+.wa-section.skip summary i  { color: #be123c; }
+.wa-count { margin-left: auto; font-size: 0.68rem; background: #e2e8f0; color: #334155; border-radius: 99px; padding: 0.05rem 0.5rem; }
+.wa-list { max-height: 260px; overflow-y: auto; padding: 0.3rem 0.4rem; }
+.wa-row { display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.35rem 0.45rem; border-radius: 7px; font-size: 0.78rem; color: #1e293b; cursor: pointer; }
+.wa-row:hover { background: #f8fafc; }
+.wa-row input { margin-top: 0.2rem; }
+.wa-row em { color: #94a3b8; font-style: normal; font-size: 0.72rem; }
+.wa-inline { padding: 0.4rem 0.5rem; font-size: 0.72rem; color: #64748b; line-height: 1.6; }
+#wa-confirm-btn:disabled { opacity: 0.5; cursor: not-allowed; }

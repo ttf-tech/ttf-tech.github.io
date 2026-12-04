@@ -4,32 +4,37 @@
  *   - /assoMembers/{memberId}
  *   - /assoMemberLookup/{sha256(email)}
  *
- * Also upserts every active member into Brevo (NOM/PRENOM/FIRSTNAME/LASTNAME/
- * EXT_ID attributes + "Member Official" list membership — added when active,
- * removed when lapsed) on every run, and sends a one-time Brevo transactional
- * welcome email to any member (HelloAsso-synced or manually added in
- * admin.html) that doesn't yet have a `welcomeEmailSentAt` stamp. A failed
- * send just leaves the stamp unset, so the next sync retries it automatically
- * — no separate retry/queue needed.
+ * Welcome email: sent once, from the association's Zoho Mail account
+ * (ttf-tech@zohomail.eu, SMTP — see smtp-mail.js / welcome-email.js), to each
+ * active member (HelloAsso-synced or added in admin.html) who joined on or
+ * after WELCOME_EMAIL_SINCE and has no `welcomeEmailSentAt` stamp yet. The
+ * stamp is set only after Zoho accepts the message, so a failed send is
+ * retried by the next sync — no separate retry/queue needed. At most
+ * WELCOME_MAX_PER_RUN emails per run; the rest wait for the next run.
  *
- * Runs on a daily schedule plus manual dispatch — see
- * .github/workflows/sync-helloasso.yml.
+ * Brevo is no longer used for sending. If BREVO_API_KEY is still set, members
+ * keep being upserted into the Brevo contact list (NOM/PRENOM/FIRSTNAME/
+ * LASTNAME/EXT_ID + "Member Official" list: added when active, removed when
+ * lapsed); without it, that step is skipped.
+ *
+ * Runs weekly plus manual dispatch — see .github/workflows/sync-helloasso.yml.
  * Required GitHub Actions secrets:
- *   HELLOASSO_CLIENT_ID
- *   HELLOASSO_CLIENT_SECRET
- *   FIREBASE_DB_SECRET
- * Optional overrides: HELLOASSO_ORG_SLUG, FIREBASE_DB_URL, BREVO_MEMBER_LIST_ID
- * (defaults to 3, the "Member Official" list).
- * Optional (Brevo sync/welcome email is skipped, not fatal, if unset):
- *   BREVO_API_KEY                — required for any Brevo sync at all.
- *   BREVO_WELCOME_TEMPLATE_ID    — id of a Brevo *transactional* template
- *                                  (Transactionnel → Templates), not a
- *                                  Campagnes id. Without it, contacts still
- *                                  get upserted/list-synced, just no email.
+ *   HELLOASSO_CLIENT_ID, HELLOASSO_CLIENT_SECRET, FIREBASE_DB_SECRET
+ * Welcome email (skipped, not fatal, if either is unset):
+ *   ZOHO_SMTP_PASSWORD      — Zoho application-specific password for ttf-tech@zohomail.eu
+ *   TTF_WHATSAPP_INVITE_URL — private members' group invite (never commit it: public repo)
+ * Optional overrides: ZOHO_SMTP_USER (default ttf-tech@zohomail.eu),
+ *   ZOHO_SMTP_HOST (default smtp.zoho.eu), ZOHO_SMTP_PORT (default 465, implicit TLS),
+ *   WELCOME_EMAIL_SINCE (YYYY-MM-DD, default 2026-12-04), HELLOASSO_ORG_SLUG,
+ *   FIREBASE_DB_URL, BREVO_API_KEY, BREVO_MEMBER_LIST_ID (default 3).
+ * Test mode: WELCOME_TEST_TO=<address> sends one sample welcome email to that
+ *   address and exits — no HelloAsso call, no Firebase read or write.
  */
 'use strict';
 
 const { createHash } = require('node:crypto');
+const { buildMessage, smtpSend, isValidEmail } = require('./smtp-mail');
+const { buildWelcomeEmail, CONTACT } = require('./welcome-email');
 
 const HELLOASSO_CLIENT_ID     = process.env.HELLOASSO_CLIENT_ID;
 const HELLOASSO_CLIENT_SECRET = process.env.HELLOASSO_CLIENT_SECRET;
@@ -37,8 +42,15 @@ const HELLOASSO_ORG_SLUG      = process.env.HELLOASSO_ORG_SLUG || 'taiwan-tech-f
 const FIREBASE_DB_URL         = process.env.FIREBASE_DB_URL || 'https://groupe-tech-fr-default-rtdb.europe-west1.firebasedatabase.app';
 const FIREBASE_DB_SECRET      = process.env.FIREBASE_DB_SECRET;
 const BREVO_API_KEY           = process.env.BREVO_API_KEY;
-const BREVO_WELCOME_TEMPLATE_ID = process.env.BREVO_WELCOME_TEMPLATE_ID;
 const BREVO_MEMBER_LIST_ID    = Number(process.env.BREVO_MEMBER_LIST_ID || '3');
+const ZOHO_SMTP_USER          = process.env.ZOHO_SMTP_USER || CONTACT;
+const ZOHO_SMTP_PASSWORD      = process.env.ZOHO_SMTP_PASSWORD;
+const ZOHO_SMTP_HOST          = process.env.ZOHO_SMTP_HOST || 'smtp.zoho.eu';
+const ZOHO_SMTP_PORT          = Number(process.env.ZOHO_SMTP_PORT || '465');
+const WHATSAPP_INVITE_URL     = (process.env.TTF_WHATSAPP_INVITE_URL || '').trim();
+const WELCOME_EMAIL_SINCE     = process.env.WELCOME_EMAIL_SINCE || '2026-12-04';
+const WELCOME_MAX_PER_RUN     = 25;
+const WELCOME_TEST_TO         = (process.env.WELCOME_TEST_TO || '').trim();
 
 function requireEnv() {
   const missing = ['HELLOASSO_CLIENT_ID', 'HELLOASSO_CLIENT_SECRET', 'FIREBASE_DB_SECRET']
@@ -156,10 +168,7 @@ function objectToMembers(value) {
   return Object.entries(value).map(([id, member]) => ({ id, ...(member || {}) }));
 }
 
-// The template's subject uses {{ contact.FIRSTNAME }}, which reads from the
-// Brevo *contact record*, not from the params passed to the send call below.
-// Upsert the contact first so that merge tag resolves instead of rendering blank.
-//
+// Brevo contact record only (Brevo no longer sends the welcome email).
 // This Brevo tenant's contact detail view labels name fields NOM/PRENOM
 // (French custom attributes from an earlier manual import), not just the
 // Brevo-native FIRSTNAME/LASTNAME — so both pairs are set here, otherwise
@@ -197,58 +206,77 @@ async function upsertBrevoContact(member) {
   }
 }
 
-async function sendBrevoWelcomeEmail(member) {
-  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'api-key': BREVO_API_KEY
-    },
-    body: JSON.stringify({
-      templateId: Number(BREVO_WELCOME_TEMPLATE_ID),
-      to: [{ email: member.email, name: member.name || member.email }],
-      params: {
-        NAME: member.name || '',
-        FIRSTNAME: (member.name || '').split(' ')[0] || member.name || ''
-      }
-    })
-  });
-  if (!response.ok) {
-    throw new Error(`Brevo send failed: ${response.status} ${await response.text()}`);
-  }
-}
-
-// Upserts every member with an email into Brevo — not just new ones — so
-// "Member Official" list membership and NOM/PRENOM/etc. stay correct for
-// members who joined before this automation existed or whose welcome email
-// already fired. The one-time welcome email itself still only fires once,
-// via the `welcomeEmailSentAt` stamp mutated in place on entries of `members`
-// so the caller's later Firebase write persists it for successes. A member
-// whose upsert fails is skipped for the welcome send this run (its contact
-// record isn't in a known-good state); a member whose send fails keeps no
-// stamp, so the next sync retries it automatically.
-async function syncMembersToBrevo(members, syncedAt) {
+// Keeps the Brevo contact list in step with membership (no email is sent).
+async function syncMembersToBrevo(members) {
   if (!BREVO_API_KEY) {
-    console.log('[sync-helloasso] BREVO_API_KEY not set — skipping Brevo sync');
-    return { upserted: 0, upsertFailed: 0, sent: 0, failed: 0, skipped: true };
+    console.log('[sync-helloasso] BREVO_API_KEY not set — skipping Brevo contact sync');
+    return { upserted: 0, upsertFailed: 0, skipped: true };
   }
-  const targets = members.filter(member => member.email);
   let upserted = 0;
   let upsertFailed = 0;
-  let sent = 0;
-  let failed = 0;
-  for (const member of targets) {
+  for (const member of members.filter(m => m.email)) {
     try {
       await upsertBrevoContact(member);
       upserted++;
     } catch (error) {
       console.error(`[sync-helloasso] Brevo upsert failed for ${member.email}:`, error.message);
       upsertFailed++;
-      continue;
     }
-    if (!BREVO_WELCOME_TEMPLATE_ID || member.welcomeEmailSentAt) continue;
+  }
+  return { upserted, upsertFailed, skipped: false };
+}
+
+async function sendWelcomeEmail(member) {
+  const mail = buildWelcomeEmail({ name: member.name, memberType: member.memberType, whatsappUrl: WHATSAPP_INVITE_URL });
+  const message = buildMessage({
+    from: { name: 'Taiwan Tech France', email: ZOHO_SMTP_USER },
+    to: { name: member.name || '', email: member.email },
+    replyTo: ZOHO_SMTP_USER,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html
+  });
+  await smtpSend({
+    host: ZOHO_SMTP_HOST,
+    port: ZOHO_SMTP_PORT,
+    user: ZOHO_SMTP_USER,
+    pass: ZOHO_SMTP_PASSWORD,
+    from: ZOHO_SMTP_USER,
+    to: member.email,
+    message
+  });
+}
+
+function welcomeEmailConfigError() {
+  if (!ZOHO_SMTP_PASSWORD) return 'ZOHO_SMTP_PASSWORD not set';
+  if (!WHATSAPP_INVITE_URL) return 'TTF_WHATSAPP_INVITE_URL not set';
+  return '';
+}
+
+// One-time welcome email, stamp-on-success: `welcomeEmailSentAt` is set on the
+// same objects the caller writes to Firebase, only after Zoho accepts the
+// message. Members who joined before WELCOME_EMAIL_SINCE are never emailed,
+// so switching providers cannot re-welcome (or first-welcome) the existing
+// membership.
+async function sendWelcomeEmails(members, syncedAt) {
+  const configError = welcomeEmailConfigError();
+  if (configError) {
+    console.log(`[sync-helloasso] ${configError} — skipping welcome emails`);
+    return { sent: 0, failed: 0, deferred: 0, skipped: true };
+  }
+  const since = new Date(`${WELCOME_EMAIL_SINCE}T00:00:00Z`).getTime();
+  if (!Number.isFinite(since)) throw new Error(`Invalid WELCOME_EMAIL_SINCE: ${WELCOME_EMAIL_SINCE}`);
+  const due = members.filter(member =>
+    member.status === 'active' &&
+    !member.welcomeEmailSentAt &&
+    isValidEmail(member.email) &&
+    new Date(member.joinedAt || member.createdAt || 0).getTime() >= since);
+  const batch = due.slice(0, WELCOME_MAX_PER_RUN);
+  let sent = 0;
+  let failed = 0;
+  for (const member of batch) {
     try {
-      await sendBrevoWelcomeEmail(member);
+      await sendWelcomeEmail(member);
       member.welcomeEmailSentAt = syncedAt;
       sent++;
     } catch (error) {
@@ -256,7 +284,9 @@ async function syncMembersToBrevo(members, syncedAt) {
       failed++;
     }
   }
-  return { upserted, upsertFailed, sent, failed, skipped: false };
+  const deferred = due.length - batch.length;
+  if (deferred) console.log(`[sync-helloasso] ${deferred} welcome email(s) deferred to the next run (max ${WELCOME_MAX_PER_RUN}/run)`);
+  return { sent, failed, deferred, skipped: false };
 }
 
 async function syncToFirebase(helloAssoMembers) {
@@ -328,9 +358,10 @@ async function syncToFirebase(helloAssoMembers) {
     status: isActiveMembership(member.joinedAt) ? 'active' : 'inactive'
   }));
   const honorary = finalMembers.filter(isHonoraryMember).length;
+  const brevoResult = await syncMembersToBrevo(finalMembers);
   // Runs before memberMap is built so a successful send's welcomeEmailSentAt
   // stamp (mutated onto these same objects) lands in the write below.
-  const brevoResult = await syncMembersToBrevo(finalMembers, syncedAt);
+  const emailResult = await sendWelcomeEmails(finalMembers, syncedAt);
 
   const memberMap = Object.fromEntries(finalMembers.map(member => [member.id, member]));
   const lookupMap = Object.fromEntries(finalMembers
@@ -346,9 +377,9 @@ async function syncToFirebase(helloAssoMembers) {
   const brevoNote = brevoResult.skipped
     ? ''
     : ` · Brevo 已同步 ${brevoResult.upserted} 位${brevoResult.upsertFailed ? `，${brevoResult.upsertFailed} 位失敗` : ''} · ${brevoResult.upserted} synced to Brevo${brevoResult.upsertFailed ? `, ${brevoResult.upsertFailed} failed` : ''}`;
-  const emailNote = brevoResult.skipped || (brevoResult.sent === 0 && brevoResult.failed === 0)
+  const emailNote = emailResult.skipped || (emailResult.sent === 0 && emailResult.failed === 0)
     ? ''
-    : ` · 歡迎信已寄出 ${brevoResult.sent} 封${brevoResult.failed ? `，${brevoResult.failed} 封失敗` : ''} · ${brevoResult.sent} welcome email(s) sent${brevoResult.failed ? `, ${brevoResult.failed} failed` : ''}`;
+    : ` · 歡迎信已寄出 ${emailResult.sent} 封${emailResult.failed ? `，${emailResult.failed} 封失敗` : ''} · ${emailResult.sent} welcome email(s) sent${emailResult.failed ? `, ${emailResult.failed} failed` : ''}`;
   const message = (helloAssoMembers.length === 0
     ? '尚無 HelloAsso 會員付款資料 · No HelloAsso payments to sync yet'
     : `已新增 ${added} 位、更新 ${updated} 位 · ${added} added, ${updated} updated`) + brevoNote + emailNote;
@@ -357,8 +388,10 @@ async function syncToFirebase(helloAssoMembers) {
     ts: Date.now(),
     brevoSynced: brevoResult.upserted,
     brevoSyncFailed: brevoResult.upsertFailed,
-    emailsSent: brevoResult.sent,
-    emailsFailed: brevoResult.failed,
+    emailsSent: emailResult.sent,
+    emailsFailed: emailResult.failed,
+    emailsDeferred: emailResult.deferred,
+    emailProvider: 'zoho',
     added,
     updated,
     totalFromHelloAsso: helloAssoMembers.length,
@@ -384,7 +417,26 @@ async function syncToFirebase(helloAssoMembers) {
   console.log(`HelloAsso sync done — ${message}; ${finalMembers.length} stored in v2`);
 }
 
+// Sends one sample welcome email (sample name "Prénom") and exits. Touches
+// neither HelloAsso nor Firebase — a safe way to check Zoho + the design.
+async function sendTestEmail() {
+  if (!isValidEmail(WELCOME_TEST_TO)) throw new Error('WELCOME_TEST_TO is not a valid email address');
+  const configError = welcomeEmailConfigError();
+  if (configError) throw new Error(`${configError} — cannot send the test email`);
+  await sendWelcomeEmail({ name: 'Prénom Test', email: WELCOME_TEST_TO });
+  console.log(`[sync-helloasso] test welcome email sent via ${ZOHO_SMTP_HOST} — check the inbox (and spam folder)`);
+}
+
 async function main() {
+  if (WELCOME_TEST_TO) {
+    try {
+      await sendTestEmail();
+    } catch (error) {
+      console.error('[sync-helloasso] test email failed:', error.message);
+      process.exit(1);
+    }
+    return;
+  }
   requireEnv();
   try {
     const token = await getHelloAssoToken();
@@ -404,6 +456,7 @@ module.exports = {
   isActiveMembership,
   extractMembersFromOrders,
   objectToMembers,
+  sendWelcomeEmails,
   syncToFirebase
 };
 

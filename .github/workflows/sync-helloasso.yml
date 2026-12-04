@@ -1,7 +1,12 @@
 name: Sync HelloAsso members
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test_to:
+        description: 'Test only — send ONE sample welcome email to this address (no sync, no Firebase write). Leave empty for a normal sync.'
+        required: false
+        default: ''
   schedule:
     - cron: '13 12 * * 1'   # weekly, Monday 12:13 Paris
       timezone: 'Europe/Paris'
@@ -10,19 +15,24 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
-      - name: Sync HelloAsso memberships into Firebase v2
+      - name: Sync HelloAsso memberships into Firebase v2 (or send test email)
         env:
           HELLOASSO_CLIENT_ID:     ${{ secrets.HELLOASSO_CLIENT_ID }}
           HELLOASSO_CLIENT_SECRET: ${{ secrets.HELLOASSO_CLIENT_SECRET }}
           HELLOASSO_ORG_SLUG:      ${{ secrets.HELLOASSO_ORG_SLUG }}
           FIREBASE_DB_URL:         ${{ secrets.FIREBASE_DB_URL }}
           FIREBASE_DB_SECRET:      ${{ secrets.FIREBASE_DB_SECRET }}
-          BREVO_API_KEY:               ${{ secrets.BREVO_API_KEY }}
-          BREVO_WELCOME_TEMPLATE_ID:   ${{ secrets.BREVO_WELCOME_TEMPLATE_ID }}
+          BREVO_API_KEY:           ${{ secrets.BREVO_API_KEY }}       # optional: contact-list sync only, no sending
+          # Welcome email, sent from ttf-tech@zohomail.eu via Zoho SMTP
+          ZOHO_SMTP_PASSWORD:      ${{ secrets.ZOHO_SMTP_PASSWORD }}  # Zoho application-specific password
+          TTF_WHATSAPP_INVITE_URL: ${{ secrets.TTF_WHATSAPP_INVITE_URL }}  # private: never commit the link
+          ZOHO_SMTP_HOST:          ${{ vars.ZOHO_SMTP_HOST }}         # optional, default smtp.zoho.eu
+          WELCOME_EMAIL_SINCE:     ${{ vars.WELCOME_EMAIL_SINCE }}    # optional, default 2026-12-04
+          WELCOME_TEST_TO:         ${{ inputs.test_to }}
         run: node scripts/sync-helloasso.js

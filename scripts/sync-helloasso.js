@@ -50,7 +50,19 @@ const ZOHO_SMTP_PORT          = Number(process.env.ZOHO_SMTP_PORT || '465');
 const WHATSAPP_INVITE_URL     = (process.env.TTF_WHATSAPP_INVITE_URL || '').trim();
 const WELCOME_EMAIL_SINCE     = process.env.WELCOME_EMAIL_SINCE || '2026-12-04';
 const WELCOME_MAX_PER_RUN     = 25;
-const WELCOME_TEST_TO         = (process.env.WELCOME_TEST_TO || '').trim();
+const WELCOME_TEST_TO         = (process.env.WELCOME_TEST_TO || testRecipientFromEvent()).trim();
+
+// The "test_to" workflow input is read from the event payload rather than an
+// env var, so the address is never echoed into the (public) Actions log.
+function testRecipientFromEvent() {
+  try {
+    if (!process.env.GITHUB_EVENT_PATH) return '';
+    const event = JSON.parse(require('node:fs').readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    return String(event?.inputs?.test_to || '');
+  } catch {
+    return '';
+  }
+}
 
 function requireEnv() {
   const missing = ['HELLOASSO_CLIENT_ID', 'HELLOASSO_CLIENT_SECRET', 'FIREBASE_DB_SECRET']

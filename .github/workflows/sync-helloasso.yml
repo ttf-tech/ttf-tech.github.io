@@ -34,5 +34,5 @@ jobs:
           TTF_WHATSAPP_INVITE_URL: ${{ secrets.TTF_WHATSAPP_INVITE_URL }}  # private: never commit the link
           ZOHO_SMTP_HOST:          ${{ vars.ZOHO_SMTP_HOST }}         # optional, default smtp.zoho.eu
           WELCOME_EMAIL_SINCE:     ${{ vars.WELCOME_EMAIL_SINCE }}    # optional, default 2026-12-04
-          WELCOME_TEST_TO:         ${{ inputs.test_to }}
+          # inputs.test_to is read by the script from the event payload (kept out of the log)
         run: node scripts/sync-helloasso.js

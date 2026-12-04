@@ -372,7 +372,7 @@
           </label>
           <select id="vm-member-select" class="vm-input">
             <option value="">Choisir un membre… · 選擇會員</option>
-            <option value="__new__">Mon nom n’est pas dans la liste · 名字不在名單</option>
+            <option value="__new__">Mon nom n’est pas dans la liste (ex. nouvel adhérent HelloAsso) · 名字不在名單（例如新加入的協會會員）</option>
           </select>
           <div class="vm-new-name-fields" id="vm-new-name-fields">
             <label class="vm-label" for="vm-name" style="margin-top:0.1rem;">
@@ -643,7 +643,7 @@
     const select = document.getElementById('vm-member-select');
     if (!select) return;
     select.innerHTML = '<option value="">Choisir un membre… · 選擇會員</option>' +
-      '<option value="__new__">Mon nom n’est pas dans la liste · 名字不在名單</option>' +
+      '<option value="__new__">Mon nom n’est pas dans la liste (ex. nouvel adhérent HelloAsso) · 名字不在名單（例如新加入的協會會員）</option>' +
       _memberDirectory.map(member => `<option value="${escHtmlRead(member.id)}">${escHtmlRead(memberChoiceLabel(member))}</option>`).join('');
     select.value = _creatingNewMember
       ? '__new__'

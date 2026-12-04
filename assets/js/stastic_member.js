@@ -2136,6 +2136,19 @@ async function handleCreateSurvey() {
 // ── Vote modal ─────────────────────────────────────────────────
 let _voteModalSid = null;
 
+// Voters an admin can pick: the community list (seeds + communityMembers) plus
+// every active Asso (HelloAsso / honneur) member whose name isn't already in it,
+// so a paying member who never joined the WhatsApp list can still be recorded.
+function _voteMemberChoices() {
+  const community = state.members || [];
+  const known = new Set(community.map(member => normalizeVoterName(member?.name)));
+  const asso = (_assoMembersV2 || [])
+    .filter(member => member?.id && String(member.name || '').trim() && _isAssoMembershipActive(member.joinedAt))
+    .filter(member => !known.has(normalizeVoterName(member.name)))
+    .map(member => ({ id: `asso_${member.id}`, name: String(member.name).trim(), source: 'asso' }));
+  return [...community, ...asso];
+}
+
 function openVoteModal(sid) {
   const survey = state.surveys.find(s => s.id === sid);
   if (!survey || survey.status !== 'open') {
@@ -2155,9 +2168,14 @@ function openVoteModal(sid) {
   if (memberGroup) memberGroup.style.display = anonymousSurvey ? 'none' : '';
 
   if (memberEl) {
-    memberEl.innerHTML = '<option value="">Sélectionnez un membre…</option>' + state.members.map(member =>
-      `<option value="${escHtml(member.id)}">${escHtml(memberVoteLabel(member))}</option>`
+    const choices = _voteMemberChoices();
+    const optionHtml = list => list.map(member =>
+      `<option value="${escHtml(member.id)}">${escHtml(memberVoteLabel(member, choices))}</option>`
     ).join('');
+    const community = choices.filter(member => member.source !== 'asso');
+    const asso = choices.filter(member => member.source === 'asso');
+    memberEl.innerHTML = '<option value="">Sélectionnez un membre…</option>' + optionHtml(community) +
+      (asso.length ? `<optgroup label="Membres Asso (HelloAsso) · 協會會員">${optionHtml(asso)}</optgroup>` : '');
     memberEl.value = '';
   }
   const errEl2 = document.getElementById('vote-name-error');
@@ -2194,7 +2212,7 @@ async function submitVote() {
   const memberEl = document.getElementById('vote-member-id');
   const errEl  = document.getElementById('vote-name-error');
   const memberId = memberEl?.value || '';
-  const member = state.members.find(item => item.id === memberId);
+  const member = _voteMemberChoices().find(item => item.id === memberId);
   const name = String(member?.name || '').trim();
   const anonymousSurvey = survey.privacy !== 'show_voters';
 
